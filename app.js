@@ -1,4 +1,5 @@
 import { GRAMMAR_DATA, GRAMMAR_TIPS } from "./grammar-data.js";
+import { KANJI_DATA, KANJI_TIPS } from "./kanji-data.js";
 
 // Data dasar 46 Hiragana & Katakana (posisi null menjaga kolom gojuon a-i-u-e-o rapi)
 const KANA_DATA = [
@@ -199,6 +200,10 @@ const state = {
   grammarCategory: "Semua",
   grammarSearch: "",
   grammarTipsOpen: false,
+  kanjiLevel: "all",
+  kanjiCategory: "Semua",
+  kanjiSearch: "",
+  kanjiTipsOpen: false,
   tipsFilter: "all",
   tipsSearch: "",
   flashcardDeck: "hiragana",
@@ -574,6 +579,149 @@ function renderGrammarGrid() {
   });
 }
 
+// --- KANJI ---
+const KANJI_LEVEL_LABELS = {
+  easy: "Mudah • N5",
+  medium: "Menengah • N4",
+  hard: "Susah • N3–N2",
+};
+
+function renderKanjiTips() {
+  const grid = document.getElementById("kanjiTipsGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  KANJI_TIPS.forEach((tip) => {
+    const card = document.createElement("article");
+    card.className = "strategy-card";
+    card.innerHTML = `
+      <span class="strategy-num">${tip.num}</span>
+      <h3>${tip.title}</h3>
+      <p>${tip.desc}</p>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function renderKanjiCategories() {
+  const levelFiltered = KANJI_DATA.filter(
+    (k) => state.kanjiLevel === "all" || k.level === state.kanjiLevel
+  );
+  const cats = ["Semua", ...new Set(levelFiltered.map((k) => k.cat))];
+  if (!cats.includes(state.kanjiCategory)) {
+    state.kanjiCategory = "Semua";
+  }
+
+  const container = document.getElementById("kanjiCategories");
+  container.innerHTML = "";
+
+  cats.forEach((cat) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `cat-pill ${state.kanjiCategory === cat ? "active" : ""}`;
+    btn.textContent = cat;
+    btn.addEventListener("click", () => {
+      state.kanjiCategory = cat;
+      renderKanjiCategories();
+      renderKanjiGrid();
+    });
+    container.appendChild(btn);
+  });
+}
+
+function renderKanjiGrid() {
+  const grid = document.getElementById("kanjiGrid");
+  const q = state.kanjiSearch.trim().toLowerCase();
+
+  const filtered = KANJI_DATA.filter((k) => {
+    const matchLevel = state.kanjiLevel === "all" || k.level === state.kanjiLevel;
+    const matchCat = state.kanjiCategory === "Semua" || k.cat === state.kanjiCategory;
+    const matchSearch =
+      !q ||
+      k.char.includes(q) ||
+      k.meaning.toLowerCase().includes(q) ||
+      k.onyomi.toLowerCase().includes(q) ||
+      k.kunyomi.toLowerCase().includes(q) ||
+      k.radical.toLowerCase().includes(q) ||
+      k.mnemonic.toLowerCase().includes(q) ||
+      k.exampleJp.toLowerCase().includes(q) ||
+      k.exampleRomaji.toLowerCase().includes(q) ||
+      k.exampleId.toLowerCase().includes(q) ||
+      k.jlpt.toLowerCase().includes(q);
+    return matchLevel && matchCat && matchSearch;
+  });
+
+  grid.innerHTML = "";
+  if (filtered.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = `Tidak ada kanji yang cocok dengan pencarian "${state.kanjiSearch}".`;
+    grid.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach((item) => {
+    const isKnown = state.mastered.has(item.id);
+    const levelLabel = KANJI_LEVEL_LABELS[item.level] || "Dasar";
+    const card = document.createElement("article");
+    card.className = "kanji-card";
+    card.innerHTML = `
+      <div class="vocab-top">
+        <div class="vocab-badges">
+          <span class="vocab-cat">${item.cat}</span>
+          <span class="level-badge level-${item.level}">${levelLabel}</span>
+          <span class="stroke-badge">${item.strokes} coretan</span>
+        </div>
+        <button class="speak-btn speak-top-btn" type="button" aria-label="Putar contoh kata ${item.exampleRomaji}">🔊</button>
+      </div>
+      <div class="kanji-hero-row">
+        <div class="kanji-glyph-box">${item.char}</div>
+        <div class="kanji-core-info">
+          <div class="kanji-meaning">${item.meaning}</div>
+          <div class="kanji-radical">Komponen: ${item.radical}</div>
+        </div>
+      </div>
+      <div class="kanji-readings">
+        <div class="kanji-reading-line">
+          <span class="reading-label">On'yomi</span>
+          <span>${item.onyomi}</span>
+        </div>
+        <div class="kanji-reading-line">
+          <span class="reading-label">Kun'yomi</span>
+          <span>${item.kunyomi}</span>
+        </div>
+      </div>
+      <div class="kanji-mnemonic">
+        <strong>💡 Tips Menghafal</strong>
+        <span>${item.mnemonic}</span>
+      </div>
+      <div class="grammar-example">
+        <div class="grammar-example-head">
+          <span class="example-label">Contoh Kata</span>
+          <button class="speak-btn speak-ex-btn" type="button">🔊 Putar</button>
+        </div>
+        <div class="grammar-ex-jp">${item.exampleJp}</div>
+        <div class="grammar-ex-romaji">${item.exampleRomaji}</div>
+        <div class="grammar-ex-id">${item.exampleId}</div>
+      </div>
+      <div class="vocab-actions">
+        <button class="btn-outline ${isKnown ? "is-mastered" : ""}" type="button">
+          ${isKnown ? "✓ Hafal" : "Tandai Hafal"}
+        </button>
+      </div>
+    `;
+
+    card.querySelector(".speak-top-btn").addEventListener("click", () => speakJapanese(item.speakWord));
+    card.querySelector(".speak-ex-btn").addEventListener("click", () => speakJapanese(item.speakWord));
+    card.querySelector(".btn-outline").addEventListener("click", () => {
+      toggleMastered(item.id);
+      renderKanjiGrid();
+    });
+
+    grid.appendChild(card);
+  });
+}
+
 // --- FLASHCARD ---
 function buildFlashcardDeck(deckName, shuffle = false) {
   state.flashcardDeck = deckName;
@@ -608,6 +756,17 @@ function buildFlashcardDeck(deckName, shuffle = false) {
       meaning: g.meaning,
       note: `Sambungan: ${g.connection} • Contoh: ${g.exampleJp} (${g.exampleId})`,
     }));
+  } else if (deckName === "kanji-easy" || deckName === "kanji-medium" || deckName === "kanji-hard") {
+    const targetLevel = deckName.replace("kanji-", "");
+    items = KANJI_DATA.filter((k) => k.level === targetLevel).map((k) => ({
+      id: k.id,
+      tag: `Kanji ${KANJI_LEVEL_LABELS[k.level]}`,
+      front: k.char,
+      speakText: k.speakWord,
+      romaji: `On: ${k.onyomi} | Kun: ${k.kunyomi}`,
+      meaning: k.meaning,
+      note: `💡 ${k.mnemonic} • Contoh: ${k.exampleJp} (${k.exampleId})`,
+    }));
   } else {
     items = VOCAB_DATA.map((v) => ({
       id: v.id,
@@ -637,7 +796,9 @@ function renderFlashcard() {
   const frontMainEl = document.getElementById("fcFrontMain");
   frontMainEl.textContent = item.front;
   frontMainEl.classList.toggle("is-long", item.front.length > 5);
-  document.getElementById("fcBackRomaji").textContent = item.romaji;
+  const backRomajiEl = document.getElementById("fcBackRomaji");
+  backRomajiEl.textContent = item.romaji;
+  backRomajiEl.classList.toggle("is-compact", item.romaji.length > 18);
   document.getElementById("fcBackMeaning").textContent = item.meaning;
   document.getElementById("fcBackNote").textContent = item.note;
 
@@ -678,6 +839,22 @@ function startQuiz(mode) {
       hideAudio: true,
       explainShort: `${target.pattern} (${target.romaji})`,
     }));
+  } else if (mode === "kanji-easy" || mode === "kanji-medium" || mode === "kanji-hard") {
+    const targetLevel = mode.replace("kanji-", "");
+    const source = KANJI_DATA.filter((k) => k.level === targetLevel);
+    const pool = shuffleArray(source).slice(0, 10);
+    state.quiz.questions = pool.map((target) => {
+      const distractors = shuffleArray(source.filter((k) => k.id !== target.id)).slice(0, 3);
+      const options = shuffleArray([target.meaning, ...distractors.map((d) => d.meaning)]);
+      return {
+        promptLabel: `Apa arti kanji ${KANJI_LEVEL_LABELS[target.level]} (${target.strokes} coretan) ini?`,
+        question: target.char,
+        speakText: target.speakWord,
+        answer: target.meaning,
+        options,
+        explainShort: `${target.exampleJp} — ${target.mnemonic}`,
+      };
+    });
   } else {
     const source =
       mode === "casual"
@@ -1023,6 +1200,31 @@ function initEvents() {
     grammarTipsBtn.textContent = state.grammarTipsOpen ? "✕ Tutup Panduan" : "💡 Panduan Bunpō";
   });
 
+  // Kanji level filter, search & tips toggle
+  document.querySelectorAll("[data-kanji-level]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-kanji-level]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.kanjiLevel = btn.dataset.kanjiLevel;
+      renderKanjiCategories();
+      renderKanjiGrid();
+    });
+  });
+
+  document.getElementById("kanjiSearch").addEventListener("input", (e) => {
+    state.kanjiSearch = e.target.value;
+    renderKanjiGrid();
+  });
+
+  const kanjiTipsBtn = document.getElementById("toggleKanjiTipsBtn");
+  const kanjiTipsPanel = document.getElementById("kanjiTipsPanel");
+  kanjiTipsBtn.addEventListener("click", () => {
+    state.kanjiTipsOpen = !state.kanjiTipsOpen;
+    kanjiTipsPanel.classList.toggle("hidden", !state.kanjiTipsOpen);
+    kanjiTipsBtn.setAttribute("aria-expanded", String(state.kanjiTipsOpen));
+    kanjiTipsBtn.textContent = state.kanjiTipsOpen ? "✕ Tutup Tips" : "💡 Tips Hafal Kanji";
+  });
+
   // Flashcards
   document.querySelectorAll("[data-deck]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1077,6 +1279,7 @@ function initEvents() {
     renderKanaDetail();
     renderVocabGrid();
     renderGrammarGrid();
+    renderKanjiGrid();
     state.flashcardIndex = (state.flashcardIndex + 1) % state.flashcardItems.length;
     renderFlashcard();
   });
@@ -1103,7 +1306,7 @@ function initEvents() {
 
   document.getElementById("quizSpeakBtn").addEventListener("click", () => {
     const q = state.quiz.questions[state.quiz.current];
-    if (q) speakJapanese(q.question);
+    if (q) speakJapanese(q.speakText || q.question);
   });
 
   document.getElementById("quizRetryBtn").addEventListener("click", () => {
@@ -1128,6 +1331,9 @@ function init() {
   renderGrammarTips();
   renderGrammarCategories();
   renderGrammarGrid();
+  renderKanjiTips();
+  renderKanjiCategories();
+  renderKanjiGrid();
   buildFlashcardDeck("hiragana", false);
   initEvents();
 }

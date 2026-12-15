@@ -845,6 +845,11 @@ input {
   color: var(--accent);
 }
 
+.fc-romaji.is-compact {
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
 .fc-meaning {
   font-size: 1.15rem;
   font-weight: 600;
@@ -1404,6 +1409,139 @@ input {
   flex-wrap: wrap;
 }
 
+/* Kanji Panel */
+.kanji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+  gap: 1rem;
+}
+
+.kanji-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.2rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  transition: transform 0.15s ease;
+}
+
+.kanji-card:hover {
+  transform: translateY(-2px);
+}
+
+.level-easy {
+  color: var(--matcha);
+  background: var(--matcha-soft);
+}
+
+.level-medium {
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 15%, transparent);
+}
+
+.level-hard {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.stroke-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+}
+
+.kanji-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 0.1rem;
+}
+
+.kanji-glyph-box {
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-serif-jp);
+  font-size: 2.55rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+
+.kanji-core-info {
+  min-width: 0;
+}
+
+.kanji-meaning {
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.kanji-radical {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+.kanji-readings {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.3rem;
+  background: var(--surface-soft);
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.82rem;
+}
+
+.kanji-reading-line {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+}
+
+.reading-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  min-width: 62px;
+  flex-shrink: 0;
+}
+
+.kanji-mnemonic {
+  font-size: 0.84rem;
+  color: var(--text);
+  background: color-mix(in srgb, var(--gold) 8%, var(--surface));
+  border: 1px dashed color-mix(in srgb, var(--gold) 50%, var(--border));
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
+  line-height: 1.48;
+}
+
+.kanji-mnemonic strong {
+  display: block;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  margin-bottom: 0.15rem;
+}
+
 @media (max-width: 860px) {
   .kana-layout {
     grid-template-columns: 1fr;
@@ -1556,7 +1694,8 @@ input {
   .tips-strategy-grid,
   .tips-mnemonic-grid,
   .vocab-grid,
-  .grammar-grid {
+  .grammar-grid,
+  .kanji-grid {
     grid-template-columns: 1fr;
   }
 }
