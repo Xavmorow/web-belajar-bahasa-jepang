@@ -1,11 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl =
+  (typeof __SUPABASE_URL__ !== "undefined" ? __SUPABASE_URL__ : "") ||
   import.meta.env.NEXT_PUBLIC_SUPABASE_URL ||
   import.meta.env.VITE_SUPABASE_URL ||
   "";
 
 const supabaseKey =
+  (typeof __SUPABASE_KEY__ !== "undefined" ? __SUPABASE_KEY__ : "") ||
   import.meta.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
   import.meta.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
