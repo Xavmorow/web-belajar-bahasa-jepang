@@ -343,6 +343,10 @@ function getKanaId(item, mode) {
 function updateStatsBar() {
   document.getElementById("masteredCount").textContent = state.mastered.size;
   document.getElementById("bestScore").textContent = state.bestScore;
+  const sub = document.getElementById("welcomeSubtitle");
+  if (sub && state.user) {
+    sub.textContent = `Kamu sudah hafal ${state.mastered.size} materi dengan skor kuis terbaik ${state.bestScore}%. Pilih fokus belajarmu hari ini:`;
+  }
 }
 
 function applyTheme() {
@@ -1172,16 +1176,24 @@ function renderTipsPanel() {
   }
 }
 
+function activateTab(tabName) {
+  document.querySelectorAll(".tab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === tabName);
+  });
+  document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+  const targetPanel = document.getElementById(`panel-${tabName}`);
+  if (targetPanel) targetPanel.classList.add("active");
+}
+
 // --- EVENT WIRING ---
 function initEvents() {
-  // Tabs
+  // Tabs & Welcome quick-jump
   document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById(`panel-${btn.dataset.tab}`).classList.add("active");
-    });
+    btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+  });
+
+  document.querySelectorAll("[data-jump-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => activateTab(btn.dataset.jumpTab));
   });
 
   // Theme toggle
@@ -1431,6 +1443,7 @@ function initEvents() {
   document.getElementById("authBackdrop").addEventListener("click", closeAuthModal);
 
   document.getElementById("openProfileBtn").addEventListener("click", openProfileModal);
+  document.getElementById("welcomeEditNickBtn").addEventListener("click", openProfileModal);
   document.getElementById("closeProfileBtn").addEventListener("click", closeProfileModal);
   document.getElementById("profileBackdrop").addEventListener("click", closeProfileModal);
   document.getElementById("profileForm").addEventListener("submit", handleProfileSubmit);
@@ -2016,12 +2029,23 @@ async function handleAuthSubmit(e) {
       });
       if (data.session?.user) {
         showAuthAlert("Pendaftaran berhasil! Akun langsung masuk.", "success");
-        setTimeout(closeAuthModal, 700);
+        setTimeout(closeAuthModal, 600);
       } else {
-        showAuthAlert(
-          "Pendaftaran berhasil! Silakan cek email kamu untuk konfirmasi akun sebelum login.",
-          "success"
-        );
+        try {
+          await signInWithIdentifier({ identifier, password });
+          showAuthAlert("Pendaftaran berhasil! Akun langsung masuk.", "success");
+          setTimeout(closeAuthModal, 600);
+        } catch (loginErr) {
+          const msg = String(loginErr?.message || "").toLowerCase();
+          if (msg.includes("email not confirmed")) {
+            showAuthAlert(
+              "Akun dibuat, namun Supabase masih mewajibkan konfirmasi email. Matikan 'Confirm email' di Supabase → Authentication → Providers → Email agar bisa langsung masuk tanpa verifikasi.",
+              "error"
+            );
+          } else {
+            throw loginErr;
+          }
+        }
       }
     } else {
       await signInWithIdentifier({ identifier, password });
@@ -2108,9 +2132,14 @@ async function handleProfileSubmit(e) {
 function renderAuthUI() {
   const openBtn = document.getElementById("openAuthBtn");
   const menuWrap = document.getElementById("userMenuWrap");
+  const guestHero = document.getElementById("guestHeroCard");
+  const welcomeCard = document.getElementById("welcomeCard");
+
   if (!state.user) {
     openBtn.classList.remove("hidden");
     menuWrap.classList.add("hidden");
+    guestHero?.classList.remove("hidden");
+    welcomeCard?.classList.add("hidden");
     return;
   }
 
@@ -2123,8 +2152,17 @@ function renderAuthUI() {
     "Peserta";
   document.getElementById("userAvatar").textContent = displayName.charAt(0).toUpperCase();
   document.getElementById("userDisplayName").textContent = displayName;
+  const welcomeNick = document.getElementById("welcomeNickname");
+  if (welcomeNick) welcomeNick.textContent = displayName;
+  const welcomeSub = document.getElementById("welcomeSubtitle");
+  if (welcomeSub) {
+    welcomeSub.textContent = `Kamu sudah hafal ${state.mastered.size} materi dengan skor kuis terbaik ${state.bestScore}%. Pilih fokus belajarmu hari ini:`;
+  }
+
   openBtn.classList.add("hidden");
   menuWrap.classList.remove("hidden");
+  guestHero?.classList.add("hidden");
+  welcomeCard?.classList.remove("hidden");
 }
 
 function renderJlptHistory() {

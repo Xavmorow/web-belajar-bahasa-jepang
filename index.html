@@ -54,7 +54,7 @@
   </header>
 
   <main class="container main-content">
-    <section class="hero-card">
+    <section id="guestHeroCard" class="hero-card">
       <div class="hero-copy">
         <span class="badge-jp">こんにちは • Selamat Belajar</span>
         <h1>Kuasai Kana, Kanji, Kosakata, &amp; Bunpō Chūkyū dengan Santai</h1>
@@ -66,6 +66,47 @@
         <div class="kanji-stamp">
           <span class="kanji-big">日本語</span>
           <span class="kanji-romaji">Nihongo</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="welcomeCard" class="hero-card welcome-card hidden" aria-live="polite">
+      <div class="hero-copy welcome-copy">
+        <div class="welcome-top-row">
+          <span class="badge-jp">ようこそ • Selamat Datang Kembali</span>
+          <button id="welcomeEditNickBtn" class="welcome-edit-btn" type="button">
+            ✎ Ganti Nickname
+          </button>
+        </div>
+        <h1 id="welcomeTitle"><span id="welcomeNickname">Peserta</span>-san, mau belajar apa hari ini?</h1>
+        <p id="welcomeSubtitle">
+          Pilih fokus belajarmu hari ini — progres hafalan &amp; sertifikatmu otomatis tersimpan ke akun.
+        </p>
+        <div class="welcome-quick-grid" aria-label="Pilih topik belajar hari ini">
+          <button class="welcome-chip" data-jump-tab="kana" type="button">
+            <span class="wc-jp">あ</span> Huruf Kana
+          </button>
+          <button class="welcome-chip" data-jump-tab="vocab" type="button">
+            <span class="wc-jp">語</span> Kosakata
+          </button>
+          <button class="welcome-chip" data-jump-tab="grammar" type="button">
+            <span class="wc-jp">文</span> Bunpō &amp; Grammar
+          </button>
+          <button class="welcome-chip" data-jump-tab="kanji" type="button">
+            <span class="wc-jp">字</span> Kanji
+          </button>
+          <button class="welcome-chip" data-jump-tab="flashcard" type="button">
+            <span class="wc-jp">札</span> Flashcard
+          </button>
+          <button class="welcome-chip" data-jump-tab="jlpt" type="button">
+            <span class="wc-jp">認</span> Tes JLPT
+          </button>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="kanji-stamp welcome-stamp">
+          <span class="kanji-big">頑張ろう</span>
+          <span class="kanji-romaji">Ganbarō!</span>
         </div>
       </div>
     </section>

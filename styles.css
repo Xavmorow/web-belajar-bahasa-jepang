@@ -2191,6 +2191,85 @@ input {
   word-break: break-all;
 }
 
+/* Welcome Card (Logged-in) */
+.welcome-card {
+  background: linear-gradient(135deg, var(--surface) 55%, color-mix(in srgb, var(--accent-soft) 72%, var(--surface)));
+}
+
+.welcome-copy {
+  flex: 1;
+}
+
+.welcome-top-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-bottom: 0.65rem;
+}
+
+.welcome-top-row .badge-jp {
+  margin-bottom: 0;
+}
+
+.welcome-edit-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.welcome-edit-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.welcome-quick-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.95rem;
+}
+
+.welcome-chip {
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
+  padding: 0.48rem 0.85rem;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.welcome-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.wc-jp {
+  font-family: var(--font-jp);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.welcome-stamp .kanji-big {
+  font-size: 1.55rem;
+}
+
 .user-avatar {
   width: 28px;
   height: 28px;
