@@ -1,6 +1,17 @@
 import { GRAMMAR_DATA, GRAMMAR_TIPS } from "./grammar-data.js";
 import { KANJI_DATA, KANJI_TIPS } from "./kanji-data.js";
 import { JLPT_EXAMS } from "./jlpt-data.js";
+import {
+  supabase,
+  isSupabaseConfigured,
+  signUpWithEmail,
+  signInWithEmail,
+  signOutUser,
+  fetchUserCloudData,
+  upsertUserProgress,
+  insertJlptAttempt,
+  fetchLearningCatalogFromDb,
+} from "./supabase-client.js";
 
 // Data dasar 46 Hiragana & Katakana (posisi null menjaga kolom gojuon a-i-u-e-o rapi)
 const KANA_DATA = [
@@ -213,8 +224,11 @@ const state = {
   mastered: new Set(),
   bestScore: 0,
   theme: "light",
+  user: null,
+  authMode: "login",
   jlptName: "",
   jlptResults: {},
+  jlptHistory: [],
   jlpt: {
     examId: "n5",
     current: 0,
@@ -233,6 +247,13 @@ const state = {
 };
 
 const flatKana = KANA_DATA.filter(Boolean);
+let vocabList = [...VOCAB_DATA];
+let grammarList = [...GRAMMAR_DATA];
+let kanjiList = [...KANJI_DATA];
+const jlptExams = {
+  n5: { ...JLPT_EXAMS.n5, questions: [...JLPT_EXAMS.n5.questions] },
+  n4: { ...JLPT_EXAMS.n4, questions: [...JLPT_EXAMS.n4.questions] },
+};
 
 function loadPersistedState() {
   try {
@@ -274,6 +295,24 @@ function savePersistedState() {
   } catch {
     // Abaikan storage jika diblokir browser
   }
+  syncCloudProgress();
+}
+
+let syncTimer = null;
+function syncCloudProgress() {
+  if (!state.user || !isSupabaseConfigured) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    upsertUserProgress({
+      userId: state.user.id,
+      masteredIds: Array.from(state.mastered),
+      bestQuizScore: state.bestScore,
+      theme: state.theme,
+      fullName: state.jlptName || undefined,
+    }).catch(() => {
+      // Abaikan error jaringan sementara; localStorage tetap tersimpan
+    });
+  }, 350);
 }
 
 function speakJapanese(text) {
@@ -380,7 +419,7 @@ const TONE_LABELS = {
 };
 
 function renderVocabCategories() {
-  const toneFiltered = VOCAB_DATA.filter((v) => state.vocabTone === "all" || v.tone === state.vocabTone);
+  const toneFiltered = vocabList.filter((v) => state.vocabTone === "all" || v.tone === state.vocabTone);
   const cats = ["Semua", ...new Set(toneFiltered.map((v) => v.cat))];
   if (!cats.includes(state.vocabCategory)) {
     state.vocabCategory = "Semua";
@@ -407,7 +446,7 @@ function renderVocabGrid() {
   const grid = document.getElementById("vocabGrid");
   const q = state.vocabSearch.trim().toLowerCase();
 
-  const filtered = VOCAB_DATA.filter((v) => {
+  const filtered = vocabList.filter((v) => {
     const matchTone = state.vocabTone === "all" || v.tone === state.vocabTone;
     const matchCat = state.vocabCategory === "Semua" || v.cat === state.vocabCategory;
     const matchSearch =
@@ -496,7 +535,7 @@ function renderGrammarTips() {
 }
 
 function renderGrammarCategories() {
-  const levelFiltered = GRAMMAR_DATA.filter(
+  const levelFiltered = grammarList.filter(
     (g) => state.grammarLevel === "all" || g.level === state.grammarLevel
   );
   const cats = ["Semua", ...new Set(levelFiltered.map((g) => g.cat))];
@@ -525,7 +564,7 @@ function renderGrammarGrid() {
   const grid = document.getElementById("grammarGrid");
   const q = state.grammarSearch.trim().toLowerCase();
 
-  const filtered = GRAMMAR_DATA.filter((g) => {
+  const filtered = grammarList.filter((g) => {
     const matchLevel = state.grammarLevel === "all" || g.level === state.grammarLevel;
     const matchCat = state.grammarCategory === "Semua" || g.cat === state.grammarCategory;
     const matchSearch =
@@ -623,7 +662,7 @@ function renderKanjiTips() {
 }
 
 function renderKanjiCategories() {
-  const levelFiltered = KANJI_DATA.filter(
+  const levelFiltered = kanjiList.filter(
     (k) => state.kanjiLevel === "all" || k.level === state.kanjiLevel
   );
   const cats = ["Semua", ...new Set(levelFiltered.map((k) => k.cat))];
@@ -652,7 +691,7 @@ function renderKanjiGrid() {
   const grid = document.getElementById("kanjiGrid");
   const q = state.kanjiSearch.trim().toLowerCase();
 
-  const filtered = KANJI_DATA.filter((k) => {
+  const filtered = kanjiList.filter((k) => {
     const matchLevel = state.kanjiLevel === "all" || k.level === state.kanjiLevel;
     const matchCat = state.kanjiCategory === "Semua" || k.cat === state.kanjiCategory;
     const matchSearch =
@@ -756,7 +795,7 @@ function buildFlashcardDeck(deckName, shuffle = false) {
       note: k.tip,
     }));
   } else if (deckName === "casual") {
-    items = VOCAB_DATA.filter((v) => v.tone === "kasual" || v.tone === "sosmed").map((v) => ({
+    items = vocabList.filter((v) => v.tone === "kasual" || v.tone === "sosmed").map((v) => ({
       id: v.id,
       tag: `${v.cat} • ${TONE_LABELS[v.tone]}`,
       front: v.jp,
@@ -766,7 +805,7 @@ function buildFlashcardDeck(deckName, shuffle = false) {
     }));
   } else if (deckName === "grammar-shokyu" || deckName === "grammar-chukyu") {
     const targetLevel = deckName === "grammar-chukyu" ? "chukyu" : "shokyu";
-    items = GRAMMAR_DATA.filter((g) => g.level === targetLevel).map((g) => ({
+    items = grammarList.filter((g) => g.level === targetLevel).map((g) => ({
       id: g.id,
       tag: `${LEVEL_LABELS[g.level]} • ${g.jlpt}`,
       front: g.pattern,
@@ -777,7 +816,7 @@ function buildFlashcardDeck(deckName, shuffle = false) {
     }));
   } else if (deckName === "kanji-easy" || deckName === "kanji-medium" || deckName === "kanji-hard") {
     const targetLevel = deckName.replace("kanji-", "");
-    items = KANJI_DATA.filter((k) => k.level === targetLevel).map((k) => ({
+    items = kanjiList.filter((k) => k.level === targetLevel).map((k) => ({
       id: k.id,
       tag: `Kanji ${KANJI_LEVEL_LABELS[k.level]}`,
       front: k.char,
@@ -787,7 +826,7 @@ function buildFlashcardDeck(deckName, shuffle = false) {
       note: `💡 ${k.mnemonic} • Contoh: ${k.exampleJp} (${k.exampleId})`,
     }));
   } else {
-    items = VOCAB_DATA.map((v) => ({
+    items = vocabList.map((v) => ({
       id: v.id,
       tag: `${v.cat} • ${TONE_LABELS[v.tone]}`,
       front: v.jp,
@@ -847,7 +886,7 @@ function startQuiz(mode) {
     });
   } else if (mode === "grammar-shokyu" || mode === "grammar-chukyu") {
     const targetLevel = mode === "grammar-chukyu" ? "chukyu" : "shokyu";
-    const source = GRAMMAR_DATA.filter((g) => g.level === targetLevel);
+    const source = grammarList.filter((g) => g.level === targetLevel);
     const pool = shuffleArray(source).slice(0, 10);
     state.quiz.questions = pool.map((target) => ({
       promptLabel: `Lengkapi kalimat (${target.jlpt} — ${target.meaning}):`,
@@ -860,7 +899,7 @@ function startQuiz(mode) {
     }));
   } else if (mode === "kanji-easy" || mode === "kanji-medium" || mode === "kanji-hard") {
     const targetLevel = mode.replace("kanji-", "");
-    const source = KANJI_DATA.filter((k) => k.level === targetLevel);
+    const source = kanjiList.filter((k) => k.level === targetLevel);
     const pool = shuffleArray(source).slice(0, 10);
     state.quiz.questions = pool.map((target) => {
       const distractors = shuffleArray(source.filter((k) => k.id !== target.id)).slice(0, 3);
@@ -877,8 +916,8 @@ function startQuiz(mode) {
   } else {
     const source =
       mode === "casual"
-        ? VOCAB_DATA.filter((v) => v.tone === "kasual" || v.tone === "sosmed")
-        : VOCAB_DATA;
+        ? vocabList.filter((v) => v.tone === "kasual" || v.tone === "sosmed")
+        : vocabList;
     const pool = shuffleArray(source).slice(0, 10);
     state.quiz.questions = pool.map((target) => {
       const distractors = shuffleArray(source.filter((v) => v.id !== target.id)).slice(0, 3);
@@ -1355,7 +1394,7 @@ function initEvents() {
   });
 
   document.getElementById("jlptNextBtn").addEventListener("click", () => {
-    const exam = JLPT_EXAMS[state.jlpt.examId];
+    const exam = jlptExams[state.jlpt.examId];
     if (exam && state.jlpt.current < exam.questions.length - 1) {
       state.jlpt.current += 1;
       renderJlptQuestion();
@@ -1383,6 +1422,53 @@ function initEvents() {
 
   document.getElementById("jlptDownloadCertBtn").addEventListener("click", downloadJlptCertificatePng);
   document.getElementById("jlptPrintCertBtn").addEventListener("click", () => window.print());
+
+  // Auth Modal & Account Controls
+  document.getElementById("openAuthBtn").addEventListener("click", () => openAuthModal("login"));
+  document.getElementById("closeAuthBtn").addEventListener("click", closeAuthModal);
+  document.getElementById("authBackdrop").addEventListener("click", closeAuthModal);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !document.getElementById("authModal").classList.contains("hidden")) {
+      closeAuthModal();
+    }
+  });
+
+  document.querySelectorAll("[data-auth-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => setAuthMode(btn.dataset.authMode));
+  });
+
+  document.getElementById("authForm").addEventListener("submit", handleAuthSubmit);
+
+  document.getElementById("logoutBtn").addEventListener("click", async () => {
+    try {
+      await signOutUser();
+      state.user = null;
+      state.mastered = new Set();
+      state.bestScore = 0;
+      state.jlptName = "";
+      state.jlptResults = {};
+      state.jlptHistory = [];
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Abaikan jika storage diblokir
+      }
+      const nameInput = document.getElementById("jlptNameInput");
+      if (nameInput) nameInput.value = "";
+      updateStatsBar();
+      renderAuthUI();
+      renderKanaGrid();
+      renderKanaDetail();
+      renderVocabGrid();
+      renderGrammarGrid();
+      renderKanjiGrid();
+      renderJlptSetupBadges();
+      renderJlptHistory();
+    } catch {
+      // Abaikan jika gagal signout
+    }
+  });
 }
 
 // --- JLPT EXAM & CERTIFICATE ---
@@ -1431,7 +1517,7 @@ function updateJlptTimerDisplay() {
 }
 
 function startJlptExam(examId) {
-  const exam = JLPT_EXAMS[examId];
+  const exam = jlptExams[examId];
   if (!exam) return;
 
   stopJlptTimer();
@@ -1464,7 +1550,7 @@ function startJlptExam(examId) {
 }
 
 function renderJlptQuestion() {
-  const exam = JLPT_EXAMS[state.jlpt.examId];
+  const exam = jlptExams[state.jlpt.examId];
   const idx = state.jlpt.current;
   const q = exam.questions[idx];
   const total = exam.questions.length;
@@ -1522,7 +1608,7 @@ function renderJlptQuestion() {
 
 function submitJlptExam(timedOut) {
   stopJlptTimer();
-  const exam = JLPT_EXAMS[state.jlpt.examId];
+  const exam = jlptExams[state.jlpt.examId];
   if (!exam) return;
 
   const total = exam.questions.length;
@@ -1616,6 +1702,32 @@ function submitJlptExam(timedOut) {
     document.getElementById("jlptFailTip").textContent =
       `Untuk mendapatkan sertifikat ${exam.id.toUpperCase()}, kamu perlu mencapai skor minimal ${exam.passingScore}% (minimal ${minNeeded} dari ${total} soal benar). Kurang ${Math.max(1, minNeeded - correct)} jawaban benar lagi — ayo ulangi dan cek pembahasan di bawah!`;
     state.jlpt.lastCert = null;
+  }
+
+  if (state.user && isSupabaseConfigured) {
+    const recipient = (state.jlptName || "").trim() || state.user.user_metadata?.full_name || "Peserta KanaGo";
+    insertJlptAttempt({
+      userId: state.user.id,
+      level: exam.id,
+      participantName: recipient,
+      scorePercent: percent,
+      correctCount: correct,
+      totalQuestions: total,
+      passingScore: exam.passingScore,
+      passed,
+      durationSeconds: elapsed,
+      sectionBreakdown: sectionStats,
+      certificateCode: state.jlpt.lastCert?.certCode || null,
+    })
+      .then((savedRow) => {
+        if (savedRow) {
+          state.jlptHistory = [savedRow, ...state.jlptHistory];
+          renderJlptHistory();
+        }
+      })
+      .catch(() => {
+        // Abaikan jika tabel jlpt_attempts belum dijalankan di Supabase
+      });
   }
 
   const reviewList = document.getElementById("jlptReviewList");
@@ -1806,10 +1918,315 @@ function downloadJlptCertificatePng() {
   link.click();
 }
 
+function setAuthMode(mode) {
+  state.authMode = mode;
+  document.querySelectorAll("[data-auth-mode]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.authMode === mode);
+  });
+  const isSignup = mode === "signup";
+  document.getElementById("authNameGroup").classList.toggle("hidden", !isSignup);
+  document.getElementById("authModalTitle").textContent = isSignup
+    ? "Daftar Akun KanaGo"
+    : "Masuk ke Akun KanaGo";
+  document.getElementById("authSubmitBtn").textContent = isSignup ? "Daftar Sekarang" : "Masuk Sekarang";
+  document.getElementById("authPasswordInput").setAttribute(
+    "autocomplete",
+    isSignup ? "new-password" : "current-password"
+  );
+  hideAuthAlert();
+}
+
+function showAuthAlert(msg, type = "error") {
+  const el = document.getElementById("authAlert");
+  el.textContent = msg;
+  el.classList.remove("hidden", "is-error", "is-success");
+  el.classList.add(type === "success" ? "is-success" : "is-error");
+}
+
+function hideAuthAlert() {
+  const el = document.getElementById("authAlert");
+  el.classList.add("hidden");
+  el.textContent = "";
+}
+
+function openAuthModal(mode = "login") {
+  setAuthMode(mode);
+  document.getElementById("authModal").classList.remove("hidden");
+  setTimeout(() => document.getElementById("authEmailInput").focus(), 40);
+}
+
+function closeAuthModal() {
+  document.getElementById("authModal").classList.add("hidden");
+}
+
+function mapAuthError(err) {
+  const msg = String(err?.message || "").toLowerCase();
+  if (msg.includes("invalid login credentials")) return "Email atau password salah.";
+  if (msg.includes("already registered")) return "Email ini sudah terdaftar. Silakan pindah ke tab Masuk (Login).";
+  if (msg.includes("password should be at least")) return "Password minimal 6 karakter.";
+  if (msg.includes("email not confirmed")) return "Email belum dikonfirmasi. Cek kotak masuk/spam email kamu.";
+  if (msg.includes("rate limit")) return "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.";
+  return err?.message || "Terjadi kesalahan saat memproses akun.";
+}
+
+async function handleAuthSubmit(e) {
+  e.preventDefault();
+  if (!isSupabaseConfigured) {
+    showAuthAlert("Konfigurasi Supabase belum ditemukan di environment.", "error");
+    return;
+  }
+
+  const email = document.getElementById("authEmailInput").value.trim();
+  const password = document.getElementById("authPasswordInput").value;
+  const fullName = document.getElementById("authNameInput").value.trim();
+  const submitBtn = document.getElementById("authSubmitBtn");
+
+  hideAuthAlert();
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Memproses...";
+
+  try {
+    if (state.authMode === "signup") {
+      if (!fullName) {
+        showAuthAlert("Masukkan nama lengkap untuk profil dan sertifikatmu.", "error");
+        return;
+      }
+      const data = await signUpWithEmail({ email, password, fullName });
+      if (data.session?.user) {
+        showAuthAlert("Pendaftaran berhasil! Akun langsung masuk.", "success");
+        setTimeout(closeAuthModal, 700);
+      } else {
+        showAuthAlert(
+          "Pendaftaran berhasil! Silakan cek email kamu untuk konfirmasi akun sebelum login.",
+          "success"
+        );
+      }
+    } else {
+      await signInWithEmail({ email, password });
+      showAuthAlert("Login berhasil!", "success");
+      setTimeout(closeAuthModal, 500);
+    }
+  } catch (err) {
+    showAuthAlert(mapAuthError(err), "error");
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = state.authMode === "signup" ? "Daftar Sekarang" : "Masuk Sekarang";
+  }
+}
+
+function renderAuthUI() {
+  const openBtn = document.getElementById("openAuthBtn");
+  const menuWrap = document.getElementById("userMenuWrap");
+  if (!state.user) {
+    openBtn.classList.remove("hidden");
+    menuWrap.classList.add("hidden");
+    return;
+  }
+
+  const displayName =
+    state.jlptName ||
+    state.user.user_metadata?.full_name ||
+    state.user.email?.split("@")[0] ||
+    "Peserta";
+  document.getElementById("userAvatar").textContent = displayName.charAt(0).toUpperCase();
+  document.getElementById("userDisplayName").textContent = displayName;
+  openBtn.classList.add("hidden");
+  menuWrap.classList.remove("hidden");
+}
+
+function renderJlptHistory() {
+  const wrap = document.getElementById("jlptHistoryWrap");
+  const list = document.getElementById("jlptHistoryList");
+  if (!wrap || !list) return;
+
+  if (!state.user || state.jlptHistory.length === 0) {
+    wrap.classList.add("hidden");
+    list.innerHTML = "";
+    return;
+  }
+
+  wrap.classList.remove("hidden");
+  list.innerHTML = "";
+
+  state.jlptHistory.slice(0, 6).forEach((att) => {
+    const card = document.createElement("article");
+    card.className = "jlpt-history-card";
+    const dateStr = new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }).format(new Date(att.created_at));
+
+    card.innerHTML = `
+      <div class="jlpt-history-top">
+        <span class="level-badge ${att.level === "n5" ? "level-easy" : "level-medium"}">JLPT ${att.level.toUpperCase()}</span>
+        <span class="jlpt-best-pill ${att.passed ? "is-passed" : ""}">${att.passed ? "✓ Lulus" : "Belum Lulus"}</span>
+      </div>
+      <strong>${att.score_percent}% (${att.correct_count}/${att.total_questions} benar)</strong>
+      <div class="jlpt-history-meta">${att.participant_name} • ${dateStr}</div>
+    `;
+
+    if (att.passed && att.certificate_code) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-outline";
+      btn.textContent = "🎓 Buka Sertifikat";
+      btn.addEventListener("click", () => openSavedCertificate(att, dateStr));
+      card.appendChild(btn);
+    }
+
+    list.appendChild(card);
+  });
+}
+
+function openSavedCertificate(att, dateText) {
+  const levelLabel = `JLPT ${att.level.toUpperCase()}`;
+  const scoreText = `${att.score_percent}% (${att.correct_count}/${att.total_questions})`;
+  const minText = `${att.passing_score}%`;
+
+  document.getElementById("jlptSetup").classList.add("hidden");
+  document.getElementById("jlptActive").classList.add("hidden");
+  document.getElementById("jlptResult").classList.remove("hidden");
+  document.getElementById("jlptFailBox").classList.add("hidden");
+  document.getElementById("jlptCertificateCard").classList.remove("hidden");
+  document.getElementById("jlptReviewList").classList.add("hidden");
+
+  document.getElementById("jlptResultStamp").textContent = "合格! LULUS";
+  document.getElementById("jlptResultTitle").textContent = `Sertifikat Tersimpan ${levelLabel}`;
+  document.getElementById("jlptResultSummary").textContent =
+    `Skor Akhir: ${scoreText} • Syarat Minimal: ${minText} • Waktu: ${formatDuration(att.duration_seconds)}`;
+  document.getElementById("jlptSectionBreakdown").innerHTML = "";
+
+  document.getElementById("certCode").textContent = `ID: ${att.certificate_code}`;
+  document.getElementById("certRecipientName").textContent = att.participant_name;
+  document.getElementById("certBodyText").textContent =
+    `Telah dinyatakan LULUS dalam Simulasi Ujian Kemampuan Bahasa Jepang (${levelLabel}) dengan memenuhi standar skor minimal ${minText}.`;
+  document.getElementById("certLevelText").textContent = levelLabel;
+  document.getElementById("certScoreText").textContent = scoreText;
+  document.getElementById("certMinText").textContent = minText;
+  document.getElementById("certDateText").textContent = dateText;
+
+  state.jlpt.lastCert = {
+    recipient: att.participant_name,
+    levelLabel,
+    scoreText,
+    minText,
+    dateText,
+    certCode: att.certificate_code,
+  };
+}
+
+async function handleUserSignedIn(user) {
+  state.user = user;
+  renderAuthUI();
+
+  try {
+    const cloud = await fetchUserCloudData(user.id);
+    if (!cloud || cloud.schemaMissing) return;
+
+    if (cloud.profile?.full_name) {
+      state.jlptName = cloud.profile.full_name;
+      const nameInput = document.getElementById("jlptNameInput");
+      if (nameInput) nameInput.value = state.jlptName;
+    }
+
+    if (cloud.profile?.preferred_theme && cloud.profile.preferred_theme !== state.theme) {
+      state.theme = cloud.profile.preferred_theme;
+      applyTheme();
+    }
+
+    if (cloud.progress) {
+      const mergedMastered = new Set([
+        ...(cloud.progress.mastered_ids || []),
+        ...Array.from(state.mastered),
+      ]);
+      state.mastered = mergedMastered;
+      state.bestScore = Math.max(state.bestScore, cloud.progress.best_quiz_score || 0);
+      savePersistedState();
+      updateStatsBar();
+      renderKanaGrid();
+      renderKanaDetail();
+      renderVocabGrid();
+      renderGrammarGrid();
+      renderKanjiGrid();
+    }
+
+    if (Array.isArray(cloud.attempts)) {
+      state.jlptHistory = cloud.attempts;
+      cloud.attempts.forEach((att) => {
+        const prev = state.jlptResults[att.level] || { bestScore: 0, passed: false };
+        state.jlptResults[att.level] = {
+          bestScore: Math.max(prev.bestScore || 0, att.score_percent),
+          passed: Boolean(prev.passed || att.passed),
+        };
+      });
+      renderJlptSetupBadges();
+      renderJlptHistory();
+    }
+    renderAuthUI();
+  } catch {
+    // Abaikan error sinkronisasi awal
+  }
+}
+
+async function hydrateFromSupabase() {
+  if (!isSupabaseConfigured || !supabase) return;
+
+  try {
+    const catalog = await fetchLearningCatalogFromDb();
+    if (catalog) {
+      if (catalog.vocab) {
+        vocabList = catalog.vocab;
+        renderVocabCategories();
+        renderVocabGrid();
+      }
+      if (catalog.grammar) {
+        grammarList = catalog.grammar;
+        renderGrammarCategories();
+        renderGrammarGrid();
+      }
+      if (catalog.kanji) {
+        kanjiList = catalog.kanji;
+        renderKanjiCategories();
+        renderKanjiGrid();
+      }
+      if (catalog.jlptQuestions?.n5?.length) {
+        jlptExams.n5.questions = catalog.jlptQuestions.n5;
+      }
+      if (catalog.jlptQuestions?.n4?.length) {
+        jlptExams.n4.questions = catalog.jlptQuestions.n4;
+      }
+    }
+  } catch {
+    // Gunakan fallback dataset lokal bila tabel katalog belum di-seed
+  }
+
+  try {
+    const { data } = await supabase.auth.getSession();
+    if (data?.session?.user) {
+      await handleUserSignedIn(data.session.user);
+    }
+  } catch {
+    // Abaikan error session awal
+  }
+
+  supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) {
+      handleUserSignedIn(session.user);
+    } else {
+      state.user = null;
+      state.jlptHistory = [];
+      renderAuthUI();
+      renderJlptHistory();
+    }
+  });
+}
+
 function init() {
   loadPersistedState();
   applyTheme();
   updateStatsBar();
+  renderAuthUI();
   renderKanaGrid();
   renderKanaDetail();
   renderTipsPanel();
@@ -1824,6 +2241,7 @@ function init() {
   renderJlptSetupBadges();
   buildFlashcardDeck("hiragana", false);
   initEvents();
+  hydrateFromSupabase();
 }
 
 init();

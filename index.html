@@ -38,6 +38,14 @@
         <button id="themeToggle" class="icon-btn" type="button" aria-label="Ganti tema terang atau gelap" title="Ganti tema">
           <span id="themeIcon">🌙</span>
         </button>
+        <button id="openAuthBtn" class="btn-primary auth-top-btn" type="button">
+          Masuk / Daftar
+        </button>
+        <div id="userMenuWrap" class="user-pill hidden">
+          <span class="user-avatar" id="userAvatar">K</span>
+          <span class="user-name" id="userDisplayName">Akun</span>
+          <button id="logoutBtn" class="auth-logout-btn" type="button" title="Keluar akun">Keluar</button>
+        </div>
       </div>
     </div>
   </header>
@@ -399,6 +407,14 @@
             </button>
           </article>
         </div>
+
+        <div id="jlptHistoryWrap" class="jlpt-history-wrap hidden">
+          <div class="jlpt-history-head">
+            <h3>Riwayat Tes &amp; Sertifikat Tersimpan</h3>
+            <span class="example-label">Tersinkron ke Database</span>
+          </div>
+          <div id="jlptHistoryList" class="jlpt-history-list"></div>
+        </div>
       </div>
 
       <div id="jlptActive" class="jlpt-shell card hidden">
@@ -565,6 +581,52 @@
   <footer class="footer container">
     <p>Tips: Aktifkan suara perangkat untuk mendengar pelafalan bahasa Jepang (Web Speech API <code>ja-JP</code>).</p>
   </footer>
+
+  <!-- MODAL LOGIN & SIGNUP -->
+  <div id="authModal" class="auth-modal hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="auth-backdrop" id="authBackdrop"></div>
+    <div class="auth-dialog card">
+      <div class="auth-dialog-head">
+        <div>
+          <span class="badge-jp">KanaGo Account</span>
+          <h2 id="authModalTitle">Masuk ke Akun KanaGo</h2>
+        </div>
+        <button id="closeAuthBtn" class="icon-btn" type="button" aria-label="Tutup jendela login">✕</button>
+      </div>
+
+      <div class="segmented auth-mode-switch" role="group" aria-label="Pilih masuk atau daftar">
+        <button class="seg-btn active" data-auth-mode="login" type="button">Masuk (Login)</button>
+        <button class="seg-btn" data-auth-mode="signup" type="button">Daftar (Signup)</button>
+      </div>
+
+      <form id="authForm" class="auth-form">
+        <div id="authNameGroup" class="auth-field hidden">
+          <label for="authNameInput">Nama Lengkap</label>
+          <input id="authNameInput" type="text" maxlength="60" placeholder="Nama untuk profil & sertifikat" />
+        </div>
+
+        <div class="auth-field">
+          <label for="authEmailInput">Email</label>
+          <input id="authEmailInput" type="email" required autocomplete="email" placeholder="nama@email.com" />
+        </div>
+
+        <div class="auth-field">
+          <label for="authPasswordInput">Password</label>
+          <input id="authPasswordInput" type="password" required minlength="6" autocomplete="current-password" placeholder="Minimal 6 karakter" />
+        </div>
+
+        <div id="authAlert" class="auth-alert hidden" role="alert"></div>
+
+        <button id="authSubmitBtn" class="btn-primary full-width" type="submit">
+          Masuk Sekarang
+        </button>
+      </form>
+
+      <p class="auth-footnote">
+        Dengan akun, progres hafalan, skor kuis terbaik, riwayat tes JLPT N5/N4, dan sertifikatmu tersimpan aman di database Supabase.
+      </p>
+    </div>
+  </div>
 
   <script type="module" src="./app.js"></script>
 </body>
