@@ -26,14 +26,27 @@ export const supabase = isSupabaseConfigured
     })
   : null;
 
-export async function signUpWithEmail({ email, password, fullName }) {
+export async function signUpWithEmail({ email, password, fullName, nickname }) {
   if (!supabase) throw new Error("Konfigurasi Supabase belum tersedia.");
+  const cleanNick = (nickname || fullName || "").trim();
+
+  if (cleanNick) {
+    const takenCheck = await supabase.rpc("is_nickname_taken", {
+      candidate: cleanNick,
+      current_user_id: null,
+    });
+    if (!takenCheck.error && takenCheck.data === true) {
+      throw new Error("Nickname ini sudah dipakai akun lain. Pilih nickname lain.");
+    }
+  }
+
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       data: {
         full_name: fullName,
+        nickname: cleanNick || fullName,
       },
     },
   });
@@ -41,10 +54,32 @@ export async function signUpWithEmail({ email, password, fullName }) {
   return data;
 }
 
-export async function signInWithEmail({ email, password }) {
+export async function signInWithIdentifier({ identifier, password }) {
   if (!supabase) throw new Error("Konfigurasi Supabase belum tersedia.");
+  const clean = (identifier || "").trim();
+  if (!clean) throw new Error("Masukkan email atau nama/nickname.");
+
+  let emailToUse = clean;
+  if (!clean.includes("@")) {
+    const { data: resolvedEmail, error: rpcError } = await supabase.rpc("resolve_login_email", {
+      identifier: clean,
+    });
+    if (rpcError) {
+      if (rpcError.code === "PGRST202" || rpcError.code === "42883") {
+        throw new Error(
+          "Fitur login dengan nama memerlukan update SQL di Supabase (jalankan schema.sql terbaru), atau login pakai email terlebih dahulu."
+        );
+      }
+      throw rpcError;
+    }
+    if (!resolvedEmail) {
+      throw new Error("Nama atau nickname tidak ditemukan.");
+    }
+    emailToUse = resolvedEmail;
+  }
+
   const { data, error } = await supabase.auth.signInWithPassword({
-    email,
+    email: emailToUse,
     password,
   });
   if (error) throw error;
@@ -61,7 +96,7 @@ export async function fetchUserCloudData(userId) {
   if (!supabase || !userId) return null;
 
   const [profileRes, progressRes, attemptsRes] = await Promise.all([
-    supabase.from("profiles").select("full_name, preferred_theme").eq("id", userId).maybeSingle(),
+    supabase.from("profiles").select("full_name, nickname, email, preferred_theme").eq("id", userId).maybeSingle(),
     supabase.from("user_progress").select("mastered_ids, best_quiz_score").eq("user_id", userId).maybeSingle(),
     supabase
       .from("jlpt_attempts")
@@ -108,6 +143,42 @@ export async function upsertUserProgress({ userId, masteredIds, bestQuizScore, t
   }
 
   await Promise.all(tasks);
+}
+
+export async function updateUserProfile({ userId, nickname, fullName, email }) {
+  if (!supabase || !userId) throw new Error("Silakan login terlebih dahulu.");
+  const cleanNick = (nickname || "").trim();
+  const cleanFull = (fullName || "").trim() || cleanNick || "Peserta KanaGo";
+  if (!cleanNick) throw new Error("Nickname tidak boleh kosong.");
+
+  const takenCheck = await supabase.rpc("is_nickname_taken", {
+    candidate: cleanNick,
+    current_user_id: userId,
+  });
+  if (!takenCheck.error && takenCheck.data === true) {
+    throw new Error("Nickname ini sudah dipakai akun lain. Pilih nickname lain.");
+  }
+
+  const { error: dbErr } = await supabase.from("profiles").upsert(
+    {
+      id: userId,
+      nickname: cleanNick,
+      full_name: cleanFull,
+      email: email || null,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "id" }
+  );
+  if (dbErr) throw dbErr;
+
+  const { data: authData, error: authErr } = await supabase.auth.updateUser({
+    data: {
+      full_name: cleanFull,
+      nickname: cleanNick,
+    },
+  });
+  if (authErr) throw authErr;
+  return { nickname: cleanNick, fullName: cleanFull, user: authData?.user || null };
 }
 
 export async function insertJlptAttempt({

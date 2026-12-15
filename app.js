@@ -5,11 +5,12 @@ import {
   supabase,
   isSupabaseConfigured,
   signUpWithEmail,
-  signInWithEmail,
+  signInWithIdentifier,
   signOutUser,
   fetchUserCloudData,
   upsertUserProgress,
   insertJlptAttempt,
+  updateUserProfile,
   fetchLearningCatalogFromDb,
 } from "./supabase-client.js";
 
@@ -225,6 +226,7 @@ const state = {
   bestScore: 0,
   theme: "light",
   user: null,
+  nickname: "",
   authMode: "login",
   jlptName: "",
   jlptResults: {},
@@ -1428,9 +1430,15 @@ function initEvents() {
   document.getElementById("closeAuthBtn").addEventListener("click", closeAuthModal);
   document.getElementById("authBackdrop").addEventListener("click", closeAuthModal);
 
+  document.getElementById("openProfileBtn").addEventListener("click", openProfileModal);
+  document.getElementById("closeProfileBtn").addEventListener("click", closeProfileModal);
+  document.getElementById("profileBackdrop").addEventListener("click", closeProfileModal);
+  document.getElementById("profileForm").addEventListener("submit", handleProfileSubmit);
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !document.getElementById("authModal").classList.contains("hidden")) {
-      closeAuthModal();
+    if (e.key === "Escape") {
+      if (!document.getElementById("authModal").classList.contains("hidden")) closeAuthModal();
+      if (!document.getElementById("profileModal").classList.contains("hidden")) closeProfileModal();
     }
   });
 
@@ -1444,6 +1452,7 @@ function initEvents() {
     try {
       await signOutUser();
       state.user = null;
+      state.nickname = "";
       state.mastered = new Set();
       state.bestScore = 0;
       state.jlptName = "";
@@ -1928,6 +1937,14 @@ function setAuthMode(mode) {
   document.getElementById("authModalTitle").textContent = isSignup
     ? "Daftar Akun KanaGo"
     : "Masuk ke Akun KanaGo";
+  document.getElementById("authEmailLabel").textContent = isSignup
+    ? "Email"
+    : "Email atau Nama / Nickname";
+  const emailInput = document.getElementById("authEmailInput");
+  emailInput.type = isSignup ? "email" : "text";
+  emailInput.placeholder = isSignup ? "nama@email.com" : "nama@email.com atau nickname";
+  emailInput.setAttribute("autocomplete", isSignup ? "email" : "username");
+
   document.getElementById("authSubmitBtn").textContent = isSignup ? "Daftar Sekarang" : "Masuk Sekarang";
   document.getElementById("authPasswordInput").setAttribute(
     "autocomplete",
@@ -1961,7 +1978,7 @@ function closeAuthModal() {
 
 function mapAuthError(err) {
   const msg = String(err?.message || "").toLowerCase();
-  if (msg.includes("invalid login credentials")) return "Email atau password salah.";
+  if (msg.includes("invalid login credentials")) return "Email/nama atau password salah.";
   if (msg.includes("already registered")) return "Email ini sudah terdaftar. Silakan pindah ke tab Masuk (Login).";
   if (msg.includes("password should be at least")) return "Password minimal 6 karakter.";
   if (msg.includes("email not confirmed")) return "Email belum dikonfirmasi. Cek kotak masuk/spam email kamu.";
@@ -1976,7 +1993,7 @@ async function handleAuthSubmit(e) {
     return;
   }
 
-  const email = document.getElementById("authEmailInput").value.trim();
+  const identifier = document.getElementById("authEmailInput").value.trim();
   const password = document.getElementById("authPasswordInput").value;
   const fullName = document.getElementById("authNameInput").value.trim();
   const submitBtn = document.getElementById("authSubmitBtn");
@@ -1988,10 +2005,15 @@ async function handleAuthSubmit(e) {
   try {
     if (state.authMode === "signup") {
       if (!fullName) {
-        showAuthAlert("Masukkan nama lengkap untuk profil dan sertifikatmu.", "error");
+        showAuthAlert("Masukkan nama / nickname untuk profil dan loginmu.", "error");
         return;
       }
-      const data = await signUpWithEmail({ email, password, fullName });
+      const data = await signUpWithEmail({
+        email: identifier,
+        password,
+        fullName,
+        nickname: fullName,
+      });
       if (data.session?.user) {
         showAuthAlert("Pendaftaran berhasil! Akun langsung masuk.", "success");
         setTimeout(closeAuthModal, 700);
@@ -2002,7 +2024,7 @@ async function handleAuthSubmit(e) {
         );
       }
     } else {
-      await signInWithEmail({ email, password });
+      await signInWithIdentifier({ identifier, password });
       showAuthAlert("Login berhasil!", "success");
       setTimeout(closeAuthModal, 500);
     }
@@ -2011,6 +2033,75 @@ async function handleAuthSubmit(e) {
   } finally {
     submitBtn.disabled = false;
     submitBtn.textContent = state.authMode === "signup" ? "Daftar Sekarang" : "Masuk Sekarang";
+  }
+}
+
+function showProfileAlert(msg, type = "error") {
+  const el = document.getElementById("profileAlert");
+  el.textContent = msg;
+  el.classList.remove("hidden", "is-error", "is-success");
+  el.classList.add(type === "success" ? "is-success" : "is-error");
+}
+
+function hideProfileAlert() {
+  const el = document.getElementById("profileAlert");
+  el.classList.add("hidden");
+  el.textContent = "";
+}
+
+function openProfileModal() {
+  if (!state.user) return;
+  hideProfileAlert();
+  document.getElementById("profileEmailDisplay").textContent = state.user.email || "-";
+  document.getElementById("profileNicknameInput").value =
+    state.nickname ||
+    state.user.user_metadata?.nickname ||
+    state.user.user_metadata?.full_name ||
+    state.jlptName ||
+    "";
+  document.getElementById("profileFullNameInput").value =
+    state.jlptName || state.user.user_metadata?.full_name || "";
+  document.getElementById("profileModal").classList.remove("hidden");
+  setTimeout(() => document.getElementById("profileNicknameInput").focus(), 40);
+}
+
+function closeProfileModal() {
+  document.getElementById("profileModal").classList.add("hidden");
+}
+
+async function handleProfileSubmit(e) {
+  e.preventDefault();
+  if (!state.user) return;
+
+  const nickname = document.getElementById("profileNicknameInput").value.trim();
+  const fullName = document.getElementById("profileFullNameInput").value.trim() || nickname;
+  const saveBtn = document.getElementById("profileSaveBtn");
+
+  hideProfileAlert();
+  saveBtn.disabled = true;
+  saveBtn.textContent = "Menyimpan...";
+
+  try {
+    const res = await updateUserProfile({
+      userId: state.user.id,
+      nickname,
+      fullName,
+      email: state.user.email,
+    });
+    state.nickname = res.nickname;
+    state.jlptName = res.fullName;
+    if (res.user) state.user = res.user;
+    const nameInput = document.getElementById("jlptNameInput");
+    if (nameInput) nameInput.value = res.fullName;
+    savePersistedState();
+    renderAuthUI();
+    showProfileAlert("Profil & nickname berhasil diperbarui!", "success");
+    setTimeout(closeProfileModal, 650);
+  } catch (err) {
+    showProfileAlert(mapAuthError(err), "error");
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = "Simpan Perubahan";
   }
 }
 
@@ -2024,6 +2115,8 @@ function renderAuthUI() {
   }
 
   const displayName =
+    state.nickname ||
+    state.user.user_metadata?.nickname ||
     state.jlptName ||
     state.user.user_metadata?.full_name ||
     state.user.email?.split("@")[0] ||
@@ -2128,6 +2221,12 @@ async function handleUserSignedIn(user) {
       state.jlptName = cloud.profile.full_name;
       const nameInput = document.getElementById("jlptNameInput");
       if (nameInput) nameInput.value = state.jlptName;
+    }
+
+    if (cloud.profile?.nickname) {
+      state.nickname = cloud.profile.nickname;
+    } else if (cloud.profile?.full_name) {
+      state.nickname = cloud.profile.full_name;
     }
 
     if (cloud.profile?.preferred_theme && cloud.profile.preferred_theme !== state.theme) {

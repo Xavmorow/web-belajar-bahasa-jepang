@@ -7,11 +7,22 @@ create extension if not exists pgcrypto;
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   full_name text not null default 'Peserta KanaGo',
+  nickname text,
   email text,
   preferred_theme text not null default 'light' check (preferred_theme in ('light', 'dark')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Pastikan kolom nickname ada jika tabel profiles sudah dibuat sebelumnya
+alter table public.profiles add column if not exists nickname text;
+update public.profiles set nickname = full_name where nickname is null;
+
+create index if not exists idx_profiles_nickname_lower
+  on public.profiles (lower(trim(nickname)));
+
+create index if not exists idx_profiles_fullname_lower
+  on public.profiles (lower(trim(full_name)));
 
 -- 2. Progres belajar (huruf/kata/bunpo/kanji yang sudah hafal & skor kuis terbaik)
 create table if not exists public.user_progress (
@@ -196,14 +207,19 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_name text;
+  v_nick text;
 begin
-  insert into public.profiles (id, full_name, email)
-  values (
-    new.id,
-    coalesce(nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''), split_part(new.email, '@', 1), 'Peserta KanaGo'),
-    new.email
-  )
-  on conflict (id) do nothing;
+  v_name := coalesce(nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''), split_part(new.email, '@', 1), 'Peserta KanaGo');
+  v_nick := coalesce(nullif(trim(new.raw_user_meta_data ->> 'nickname'), ''), v_name);
+
+  insert into public.profiles (id, full_name, nickname, email)
+  values (new.id, v_name, v_nick, new.email)
+  on conflict (id) do update
+    set full_name = excluded.full_name,
+        nickname = coalesce(public.profiles.nickname, excluded.nickname),
+        email = excluded.email;
 
   insert into public.user_progress (user_id, mastered_ids, best_quiz_score)
   values (new.id, '{}', 0)
@@ -217,3 +233,43 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
+
+-- ==========================================
+-- RPC LOGIN PAKAI NAMA / NICKNAME & CEK NICKNAME
+-- ==========================================
+create or replace function public.resolve_login_email(identifier text)
+returns text
+language sql
+security definer
+set search_path = public
+as $$
+  select email
+  from public.profiles
+  where email is not null
+    and (
+      lower(trim(nickname)) = lower(trim(identifier))
+      or lower(trim(full_name)) = lower(trim(identifier))
+    )
+  order by
+    case when lower(trim(nickname)) = lower(trim(identifier)) then 0 else 1 end,
+    updated_at desc
+  limit 1;
+$$;
+
+grant execute on function public.resolve_login_email(text) to anon, authenticated;
+
+create or replace function public.is_nickname_taken(candidate text, current_user_id uuid default null)
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.profiles
+    where lower(trim(nickname)) = lower(trim(candidate))
+      and (current_user_id is null or id <> current_user_id)
+  );
+$$;
+
+grant execute on function public.is_nickname_taken(text, uuid) to anon, authenticated;

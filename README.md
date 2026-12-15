@@ -21,7 +21,7 @@ pnpm dev
 
 ## Setup Database Supabase (Login, Signup, Progres & Master Data)
 
-1. Buka **Supabase Dashboard → SQL Editor**, lalu jalankan [supabase/schema.sql](supabase/schema.sql) (membuat tabel `profiles`, `user_progress`, `jlpt_attempts`, `vocab_items`, `grammar_items`, `kanji_items`, `jlpt_questions`, RLS policies, dan trigger otomatis saat signup).
+1. Buka **Supabase Dashboard → SQL Editor**, lalu jalankan [supabase/schema.sql](supabase/schema.sql) (membuat tabel `profiles`, `user_progress`, `jlpt_attempts`, `vocab_items`, `grammar_items`, `kanji_items`, `jlpt_questions`, RLS policies, trigger otomatis saat signup, serta fungsi RPC untuk login memakai nama/nickname & edit nickname).
 2. Jalankan [supabase/seed.sql](supabase/seed.sql) di **SQL Editor** untuk mengisi seluruh master data kosakata, bunpō, kanji, dan soal JLPT N5/N4 ke database.
 3. Tambahkan environment variables berikut di `.env.local` dan di **Vercel Project Settings → Environment Variables**:
    - `NEXT_PUBLIC_SUPABASE_URL`

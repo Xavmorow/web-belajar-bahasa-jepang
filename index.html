@@ -42,8 +42,11 @@
           Masuk / Daftar
         </button>
         <div id="userMenuWrap" class="user-pill hidden">
-          <span class="user-avatar" id="userAvatar">K</span>
-          <span class="user-name" id="userDisplayName">Akun</span>
+          <button id="openProfileBtn" class="user-profile-trigger" type="button" title="Edit profil & ganti nickname">
+            <span class="user-avatar" id="userAvatar">K</span>
+            <span class="user-name" id="userDisplayName">Akun</span>
+            <span class="user-edit-icon" aria-hidden="true">✎</span>
+          </button>
           <button id="logoutBtn" class="auth-logout-btn" type="button" title="Keluar akun">Keluar</button>
         </div>
       </div>
@@ -601,13 +604,13 @@
 
       <form id="authForm" class="auth-form">
         <div id="authNameGroup" class="auth-field hidden">
-          <label for="authNameInput">Nama Lengkap</label>
-          <input id="authNameInput" type="text" maxlength="60" placeholder="Nama untuk profil & sertifikat" />
+          <label for="authNameInput">Nama / Nickname</label>
+          <input id="authNameInput" type="text" maxlength="60" placeholder="Contoh: Xavmorow (bisa dipakai untuk login)" />
         </div>
 
         <div class="auth-field">
-          <label for="authEmailInput">Email</label>
-          <input id="authEmailInput" type="email" required autocomplete="email" placeholder="nama@email.com" />
+          <label id="authEmailLabel" for="authEmailInput">Email atau Nama / Nickname</label>
+          <input id="authEmailInput" type="text" required autocomplete="username" placeholder="nama@email.com atau nickname" />
         </div>
 
         <div class="auth-field">
@@ -625,6 +628,43 @@
       <p class="auth-footnote">
         Dengan akun, progres hafalan, skor kuis terbaik, riwayat tes JLPT N5/N4, dan sertifikatmu tersimpan aman di database Supabase.
       </p>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT PROFIL -->
+  <div id="profileModal" class="auth-modal hidden" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="auth-backdrop" id="profileBackdrop"></div>
+    <div class="auth-dialog card">
+      <div class="auth-dialog-head">
+        <div>
+          <span class="badge-jp">Profil Akun</span>
+          <h2 id="profileModalTitle">Edit Profil &amp; Nickname</h2>
+        </div>
+        <button id="closeProfileBtn" class="icon-btn" type="button" aria-label="Tutup jendela edit profil">✕</button>
+      </div>
+
+      <form id="profileForm" class="auth-form">
+        <div class="auth-field">
+          <label>Email Akun</label>
+          <div id="profileEmailDisplay" class="profile-email-readonly">-</div>
+        </div>
+
+        <div class="auth-field">
+          <label for="profileNicknameInput">Nickname (Tampil di Navbar &amp; Bisa untuk Login)</label>
+          <input id="profileNicknameInput" type="text" required maxlength="40" placeholder="Masukkan nickname baru..." />
+        </div>
+
+        <div class="auth-field">
+          <label for="profileFullNameInput">Nama Lengkap (untuk Sertifikat JLPT)</label>
+          <input id="profileFullNameInput" type="text" maxlength="60" placeholder="Nama lengkap untuk sertifikat..." />
+        </div>
+
+        <div id="profileAlert" class="auth-alert hidden" role="alert"></div>
+
+        <button id="profileSaveBtn" class="btn-primary full-width" type="submit">
+          Simpan Perubahan
+        </button>
+      </form>
     </div>
   </div>
 
