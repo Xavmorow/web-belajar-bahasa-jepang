@@ -43,6 +43,11 @@
   box-sizing: border-box;
 }
 
+html,
+body {
+  overflow-x: hidden;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -52,7 +57,13 @@ body {
   line-height: 1.55;
   transition: background-color 0.25s ease, color 0.25s ease;
   position: relative;
-  overflow-x: hidden;
+}
+
+button,
+[role="button"],
+input {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .bg-orb {
@@ -1208,12 +1219,20 @@ body {
 
   .kana-detail {
     position: static;
+    order: -1;
+    padding: 1.1rem;
+  }
+
+  .detail-char {
+    font-size: 3.4rem;
+    margin: 0.45rem 0 0.1rem;
   }
 
   .hero-card {
     flex-direction: column;
     align-items: flex-start;
-    padding: 1.35rem;
+    padding: 1.25rem;
+    margin-bottom: 1.15rem;
   }
 
   .hero-visual {
@@ -1221,7 +1240,113 @@ body {
   }
 }
 
+@media (max-width: 640px) {
+  .segmented {
+    width: 100%;
+    flex-wrap: wrap;
+    border-radius: 16px;
+    justify-content: center;
+  }
+
+  .seg-btn {
+    flex: 1 1 auto;
+    text-align: center;
+    min-height: 40px;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.82rem;
+  }
+}
+
 @media (max-width: 560px) {
+  .main-content {
+    padding: 1rem 0 2.5rem;
+  }
+
+  .topbar-inner {
+    padding: 0.7rem 0;
+    gap: 0.5rem;
+  }
+
+  .brand {
+    gap: 0.55rem;
+  }
+
+  .brand-seal {
+    width: 36px;
+    height: 36px;
+    font-size: 1.15rem;
+    border-radius: 10px;
+  }
+
+  .brand-name {
+    font-size: 0.96rem;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .topbar-actions {
+    gap: 0.4rem;
+  }
+
+  .stat-pill {
+    padding: 0.34rem 0.62rem;
+    font-size: 0.78rem;
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .mode-tabs {
+    gap: 0.45rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .tab-btn {
+    padding: 0.52rem 0.82rem;
+    font-size: 0.84rem;
+    min-height: 42px;
+  }
+
+  .seg-btn,
+  .cat-pill,
+  .speak-btn,
+  .btn-primary,
+  .btn-outline,
+  .quiz-opt-btn {
+    min-height: 42px;
+  }
+
+  .kana-grid {
+    gap: 0.45rem;
+  }
+
+  .kana-cell {
+    padding: 0.58rem 0.25rem;
+    min-height: 56px;
+  }
+
+  .kana-char {
+    font-size: 1.48rem;
+  }
+
+  .flashcard {
+    min-height: 260px;
+  }
+
+  .flashcard-face {
+    padding: 1.35rem 1.1rem;
+  }
+
+  .fc-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
   .quiz-options {
     grid-template-columns: 1fr;
   }
@@ -1232,6 +1357,13 @@ body {
   }
 
   .quiz-shell {
-    padding: 1.35rem;
+    padding: 1.25rem;
+  }
+
+  .tips-similar-grid,
+  .tips-strategy-grid,
+  .tips-mnemonic-grid,
+  .vocab-grid {
+    grid-template-columns: 1fr;
   }
 }
