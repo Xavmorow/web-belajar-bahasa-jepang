@@ -27,27 +27,31 @@
       </div>
 
       <div class="topbar-actions">
-        <div class="stat-pill" title="Kata & huruf yang sudah kamu tandai hafal">
-          <span class="stat-dot"></span>
-          <span id="masteredCount">0</span> Hafal
+        <div class="topbar-stats">
+          <div class="stat-pill" title="Kata & huruf yang sudah kamu tandai hafal">
+            <span class="stat-dot"></span>
+            <span id="masteredCount">0</span> Hafal
+          </div>
+          <div class="stat-pill" title="Skor kuis terbaikmu">
+            <span>★</span>
+            <span id="bestScore">0</span>%
+          </div>
         </div>
-        <div class="stat-pill" title="Skor kuis terbaikmu">
-          <span>★</span>
-          <span id="bestScore">0</span>%
-        </div>
-        <button id="themeToggle" class="icon-btn" type="button" aria-label="Ganti tema terang atau gelap" title="Ganti tema">
-          <span id="themeIcon">🌙</span>
-        </button>
-        <button id="openAuthBtn" class="btn-primary auth-top-btn" type="button">
-          Masuk / Daftar
-        </button>
-        <div id="userMenuWrap" class="user-pill hidden">
-          <button id="openProfileBtn" class="user-profile-trigger" type="button" title="Edit profil & ganti nickname">
-            <span class="user-avatar" id="userAvatar">K</span>
-            <span class="user-name" id="userDisplayName">Akun</span>
-            <span class="user-edit-icon" aria-hidden="true">✎</span>
+        <div class="topbar-account">
+          <button id="themeToggle" class="icon-btn" type="button" aria-label="Ganti tema terang atau gelap" title="Ganti tema">
+            <span id="themeIcon">🌙</span>
           </button>
-          <button id="logoutBtn" class="auth-logout-btn" type="button" title="Keluar akun">Keluar</button>
+          <button id="openAuthBtn" class="btn-primary auth-top-btn" type="button">
+            Masuk / Daftar
+          </button>
+          <div id="userMenuWrap" class="user-pill hidden">
+            <button id="openProfileBtn" class="user-profile-trigger" type="button" title="Edit profil & ganti nickname">
+              <span class="user-avatar" id="userAvatar">K</span>
+              <span class="user-name" id="userDisplayName">Akun</span>
+              <span class="user-edit-icon" aria-hidden="true">✎</span>
+            </button>
+            <button id="logoutBtn" class="auth-logout-btn" type="button" title="Keluar akun">Keluar</button>
+          </div>
         </div>
       </div>
     </div>
@@ -279,8 +283,14 @@
           <button class="seg-btn" data-deck="kanji-medium" type="button">Kanji Menengah</button>
           <button class="seg-btn" data-deck="kanji-hard" type="button">Kanji Susah</button>
         </div>
-        <div class="deck-progress">
-          Kartu <span id="fcIndex">1</span> / <span id="fcTotal">10</span>
+        <div class="fc-meta-bar">
+          <label class="toggle-chip">
+            <input type="checkbox" id="fcHideMasteredToggle" checked />
+            <span>Lewati yang sudah hafal</span>
+          </label>
+          <div class="deck-progress">
+            Kartu <span id="fcIndex">1</span> / <span id="fcTotal">10</span>
+          </div>
         </div>
       </div>
 
@@ -288,6 +298,7 @@
         <div id="flashcard" class="flashcard" tabindex="0" role="button" aria-label="Klik untuk membalik kartu">
           <div class="flashcard-face flashcard-front">
             <span class="fc-tag" id="fcTag">Hiragana</span>
+            <span class="fc-known-pill hidden" id="fcMasteredBadge">✓ Sudah Hafal</span>
             <div class="fc-main" id="fcFrontMain">あ</div>
             <div class="fc-sub" id="fcFrontSub">Klik kartu untuk lihat arti</div>
             <button id="fcSpeakBtn" class="speak-btn fc-audio" type="button">🔊 Putar Suara</button>
@@ -795,6 +806,9 @@
 
         <button id="profileSaveBtn" class="btn-primary full-width" type="submit">
           Simpan Perubahan
+        </button>
+        <button id="profileLogoutBtn" class="btn-outline full-width profile-logout-btn" type="button">
+          Keluar dari Akun
         </button>
       </form>
     </div>

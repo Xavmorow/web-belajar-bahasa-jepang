@@ -231,6 +231,7 @@ const state = {
   translateCasualText: "",
   translatePoliteText: "",
   flashcardDeck: "hiragana",
+  flashcardHideMastered: true,
   flashcardIndex: 0,
   flashcardItems: [],
   mastered: new Set(),
@@ -854,20 +855,64 @@ function buildFlashcardDeck(deckName, shuffle = false) {
   }
 
   state.flashcardItems = shuffle ? shuffleArray(items) : items;
+  if (state.flashcardHideMastered) {
+    state.flashcardItems = state.flashcardItems.filter((it) => !state.mastered.has(it.id));
+  }
   state.flashcardIndex = 0;
   renderFlashcard();
+}
+
+function markMastered(id) {
+  if (state.mastered.has(id)) return;
+  state.mastered.add(id);
+  savePersistedState();
+  updateStatsBar();
 }
 
 function renderFlashcard() {
   const cardEl = document.getElementById("flashcard");
   cardEl.classList.remove("flipped");
 
+  const knownBtn = document.getElementById("fcKnownBtn");
+  const prevBtn = document.getElementById("fcPrevBtn");
+  const nextBtn = document.getElementById("fcNextBtn");
+  const shuffleBtn = document.getElementById("fcShuffleBtn");
+  const speakBtn = document.getElementById("fcSpeakBtn");
+  const badgeEl = document.getElementById("fcMasteredBadge");
+
   const item = state.flashcardItems[state.flashcardIndex];
-  if (!item) return;
+  if (!item) {
+    document.getElementById("fcIndex").textContent = 0;
+    document.getElementById("fcTotal").textContent = 0;
+    document.getElementById("fcTag").textContent = "Selesai";
+    if (badgeEl) badgeEl.classList.add("hidden");
+    const frontMainEl = document.getElementById("fcFrontMain");
+    frontMainEl.textContent = "🎉";
+    frontMainEl.classList.remove("is-long");
+    document.getElementById("fcFrontSub").textContent =
+      "Semua kartu di deck ini sudah kamu hafal! Matikan centang di atas untuk review ulang.";
+    speakBtn.classList.add("hidden");
+    document.getElementById("fcBackRomaji").textContent = "おめでとう!";
+    document.getElementById("fcBackMeaning").textContent = "Semua kartu sudah dikuasai";
+    document.getElementById("fcBackNote").textContent = "";
+    knownBtn.disabled = true;
+    knownBtn.textContent = "✓ Semua Hafal";
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+    shuffleBtn.disabled = true;
+    return;
+  }
+
+  knownBtn.disabled = false;
+  prevBtn.disabled = false;
+  nextBtn.disabled = false;
+  shuffleBtn.disabled = false;
+  speakBtn.classList.remove("hidden");
 
   document.getElementById("fcIndex").textContent = state.flashcardIndex + 1;
   document.getElementById("fcTotal").textContent = state.flashcardItems.length;
   document.getElementById("fcTag").textContent = item.tag;
+  document.getElementById("fcFrontSub").textContent = "Klik kartu untuk lihat arti";
   const frontMainEl = document.getElementById("fcFrontMain");
   frontMainEl.textContent = item.front;
   frontMainEl.classList.toggle("is-long", item.front.length > 5);
@@ -877,9 +922,15 @@ function renderFlashcard() {
   document.getElementById("fcBackMeaning").textContent = item.meaning;
   document.getElementById("fcBackNote").textContent = item.note;
 
-  const knownBtn = document.getElementById("fcKnownBtn");
   const isKnown = state.mastered.has(item.id);
-  knownBtn.textContent = isKnown ? "✓ Sudah Hafal" : "Tandai Hafal";
+  if (badgeEl) badgeEl.classList.toggle("hidden", !isKnown);
+  if (isKnown) {
+    knownBtn.textContent = "↺ Batalkan Hafal";
+    knownBtn.className = "btn-outline is-mastered";
+  } else {
+    knownBtn.textContent = "✓ Tandai Hafal";
+    knownBtn.className = "btn-primary";
+  }
 }
 
 // --- QUIZ ---
@@ -1194,6 +1245,9 @@ function activateTab(tabName) {
   document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
   const targetPanel = document.getElementById(`panel-${tabName}`);
   if (targetPanel) targetPanel.classList.add("active");
+  if (tabName === "flashcard") {
+    buildFlashcardDeck(state.flashcardDeck, false);
+  }
 }
 
 // --- EVENT WIRING ---
@@ -1338,32 +1392,56 @@ function initEvents() {
 
   document.getElementById("fcPrevBtn").addEventListener("click", () => {
     const len = state.flashcardItems.length;
+    if (!len) return;
     state.flashcardIndex = (state.flashcardIndex - 1 + len) % len;
     renderFlashcard();
   });
 
   document.getElementById("fcNextBtn").addEventListener("click", () => {
     const len = state.flashcardItems.length;
+    if (!len) return;
     state.flashcardIndex = (state.flashcardIndex + 1) % len;
     renderFlashcard();
   });
 
   document.getElementById("fcShuffleBtn").addEventListener("click", () => {
+    if (!state.flashcardItems.length) return;
     state.flashcardItems = shuffleArray(state.flashcardItems);
     state.flashcardIndex = 0;
     renderFlashcard();
   });
 
+  document.getElementById("fcHideMasteredToggle").addEventListener("change", (e) => {
+    state.flashcardHideMastered = e.target.checked;
+    buildFlashcardDeck(state.flashcardDeck, false);
+  });
+
   document.getElementById("fcKnownBtn").addEventListener("click", () => {
     const item = state.flashcardItems[state.flashcardIndex];
     if (!item) return;
-    toggleMastered(item.id);
+
+    const alreadyKnown = state.mastered.has(item.id);
+    if (alreadyKnown) {
+      toggleMastered(item.id);
+    } else {
+      markMastered(item.id);
+    }
+
     renderKanaGrid();
     renderKanaDetail();
     renderVocabGrid();
     renderGrammarGrid();
     renderKanjiGrid();
-    state.flashcardIndex = (state.flashcardIndex + 1) % state.flashcardItems.length;
+
+    if (!alreadyKnown && state.flashcardHideMastered) {
+      state.flashcardItems.splice(state.flashcardIndex, 1);
+      if (state.flashcardIndex >= state.flashcardItems.length) {
+        state.flashcardIndex = 0;
+      }
+    } else if (!alreadyKnown && state.flashcardItems.length > 0) {
+      state.flashcardIndex = (state.flashcardIndex + 1) % state.flashcardItems.length;
+    }
+
     renderFlashcard();
   });
 
@@ -1472,35 +1550,10 @@ function initEvents() {
 
   document.getElementById("authForm").addEventListener("submit", handleAuthSubmit);
 
-  document.getElementById("logoutBtn").addEventListener("click", async () => {
-    try {
-      await signOutUser();
-      state.user = null;
-      state.nickname = "";
-      state.mastered = new Set();
-      state.bestScore = 0;
-      state.jlptName = "";
-      state.jlptResults = {};
-      state.jlptHistory = [];
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        // Abaikan jika storage diblokir
-      }
-      const nameInput = document.getElementById("jlptNameInput");
-      if (nameInput) nameInput.value = "";
-      updateStatsBar();
-      renderAuthUI();
-      renderKanaGrid();
-      renderKanaDetail();
-      renderVocabGrid();
-      renderGrammarGrid();
-      renderKanjiGrid();
-      renderJlptSetupBadges();
-      renderJlptHistory();
-    } catch {
-      // Abaikan jika gagal signout
-    }
+  document.getElementById("logoutBtn").addEventListener("click", performLogout);
+  document.getElementById("profileLogoutBtn").addEventListener("click", async () => {
+    closeProfileModal();
+    await performLogout();
   });
 
   // Translator ID <-> JA
@@ -2350,6 +2403,38 @@ function closeProfileModal() {
   document.getElementById("profileModal").classList.add("hidden");
 }
 
+async function performLogout() {
+  try {
+    await signOutUser();
+    state.user = null;
+    state.nickname = "";
+    state.mastered = new Set();
+    state.bestScore = 0;
+    state.jlptName = "";
+    state.jlptResults = {};
+    state.jlptHistory = [];
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Abaikan jika storage diblokir
+    }
+    const nameInput = document.getElementById("jlptNameInput");
+    if (nameInput) nameInput.value = "";
+    updateStatsBar();
+    renderAuthUI();
+    renderKanaGrid();
+    renderKanaDetail();
+    renderVocabGrid();
+    renderGrammarGrid();
+    renderKanjiGrid();
+    buildFlashcardDeck(state.flashcardDeck, false);
+    renderJlptSetupBadges();
+    renderJlptHistory();
+  } catch {
+    // Abaikan jika gagal signout
+  }
+}
+
 async function handleProfileSubmit(e) {
   e.preventDefault();
   if (!state.user) return;
@@ -2543,6 +2628,7 @@ async function handleUserSignedIn(user) {
       renderVocabGrid();
       renderGrammarGrid();
       renderKanjiGrid();
+      buildFlashcardDeck(state.flashcardDeck, false);
     }
 
     if (Array.isArray(cloud.attempts)) {
