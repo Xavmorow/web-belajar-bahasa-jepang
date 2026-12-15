@@ -16,9 +16,78 @@ const supabaseKey =
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
 
+const REMEMBER_KEY = "kanago_remember_me";
+
+function isRemembered() {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(REMEMBER_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function purgeSupabaseAuthKeys(storage) {
+  try {
+    if (!storage) return;
+    const toRemove = [];
+    for (let i = 0; i < storage.length; i += 1) {
+      const k = storage.key(i);
+      if (k && k.startsWith("sb-")) toRemove.push(k);
+    }
+    toRemove.forEach((k) => storage.removeItem(k));
+  } catch {
+    // Abaikan jika storage diblokir
+  }
+}
+
+if (typeof window !== "undefined" && !isRemembered()) {
+  purgeSupabaseAuthKeys(window.localStorage);
+}
+
+export function setRememberMePreference(remember) {
+  try {
+    if (remember) {
+      window.localStorage.setItem(REMEMBER_KEY, "1");
+    } else {
+      window.localStorage.removeItem(REMEMBER_KEY);
+      purgeSupabaseAuthKeys(window.localStorage);
+    }
+  } catch {
+    // Abaikan jika storage diblokir
+  }
+}
+
+const smartAuthStorage = {
+  getItem(key) {
+    try {
+      const store = isRemembered() ? window.localStorage : window.sessionStorage;
+      return store.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  setItem(key, value) {
+    try {
+      const store = isRemembered() ? window.localStorage : window.sessionStorage;
+      store.setItem(key, value);
+    } catch {
+      // Abaikan jika storage diblokir
+    }
+  },
+  removeItem(key) {
+    try {
+      window.localStorage.removeItem(key);
+      window.sessionStorage.removeItem(key);
+    } catch {
+      // Abaikan jika storage diblokir
+    }
+  },
+};
+
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseKey, {
       auth: {
+        storage: smartAuthStorage,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
@@ -87,9 +156,22 @@ export async function signInWithIdentifier({ identifier, password }) {
 }
 
 export async function signOutUser() {
-  if (!supabase) return;
-  const { error } = await supabase.auth.signOut();
-  if (error) throw error;
+  try {
+    window.localStorage.removeItem(REMEMBER_KEY);
+  } catch {
+    // Abaikan
+  }
+  if (supabase) {
+    try {
+      await supabase.auth.signOut({ scope: "local" });
+    } catch {
+      // Tetap bersihkan storage lokal meskipun offline
+    }
+  }
+  if (typeof window !== "undefined") {
+    purgeSupabaseAuthKeys(window.localStorage);
+    purgeSupabaseAuthKeys(window.sessionStorage);
+  }
 }
 
 export async function fetchUserCloudData(userId) {

@@ -12,6 +12,7 @@ import {
 import {
   supabase,
   isSupabaseConfigured,
+  setRememberMePreference,
   signUpWithEmail,
   signInWithIdentifier,
   signOutUser,
@@ -2338,11 +2339,13 @@ async function handleAuthSubmit(e) {
   const identifier = document.getElementById("authEmailInput").value.trim();
   const password = document.getElementById("authPasswordInput").value;
   const fullName = document.getElementById("authNameInput").value.trim();
+  const rememberMe = Boolean(document.getElementById("authRememberMe")?.checked);
   const submitBtn = document.getElementById("authSubmitBtn");
 
   hideAuthAlert();
   submitBtn.disabled = true;
   submitBtn.textContent = "Memproses...";
+  setRememberMePreference(rememberMe);
 
   try {
     if (state.authMode === "signup") {
@@ -2422,36 +2425,41 @@ function closeProfileModal() {
   document.getElementById("profileModal").classList.add("hidden");
 }
 
+async function resetClientAuthState() {
+  state.user = null;
+  state.nickname = "";
+  state.mastered = new Set();
+  state.bestScore = 0;
+  state.jlptName = "";
+  state.jlptResults = {};
+  state.jlptHistory = [];
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem("kanago_was_logged_in");
+  } catch {
+    // Abaikan jika storage diblokir
+  }
+  const nameInput = document.getElementById("jlptNameInput");
+  if (nameInput) nameInput.value = "";
+  updateStatsBar();
+  renderAuthUI();
+  renderKanaGrid();
+  renderKanaDetail();
+  renderVocabGrid();
+  renderGrammarGrid();
+  renderKanjiGrid();
+  buildFlashcardDeck(state.flashcardDeck, false);
+  renderJlptSetupBadges();
+  renderJlptHistory();
+}
+
 async function performLogout() {
   try {
     await signOutUser();
-    state.user = null;
-    state.nickname = "";
-    state.mastered = new Set();
-    state.bestScore = 0;
-    state.jlptName = "";
-    state.jlptResults = {};
-    state.jlptHistory = [];
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Abaikan jika storage diblokir
-    }
-    const nameInput = document.getElementById("jlptNameInput");
-    if (nameInput) nameInput.value = "";
-    updateStatsBar();
-    renderAuthUI();
-    renderKanaGrid();
-    renderKanaDetail();
-    renderVocabGrid();
-    renderGrammarGrid();
-    renderKanjiGrid();
-    buildFlashcardDeck(state.flashcardDeck, false);
-    renderJlptSetupBadges();
-    renderJlptHistory();
   } catch {
-    // Abaikan jika gagal signout
+    // Tetap bersihkan state lokal meskipun offline
   }
+  await resetClientAuthState();
 }
 
 async function handleProfileSubmit(e) {
@@ -2610,6 +2618,11 @@ function openSavedCertificate(att, dateText) {
 
 async function handleUserSignedIn(user) {
   state.user = user;
+  try {
+    localStorage.setItem("kanago_was_logged_in", "1");
+  } catch {
+    // Abaikan
+  }
   renderAuthUI();
 
   try {
@@ -2704,6 +2717,8 @@ async function hydrateFromSupabase() {
     const { data } = await supabase.auth.getSession();
     if (data?.session?.user) {
       await handleUserSignedIn(data.session.user);
+    } else if (localStorage.getItem("kanago_was_logged_in") === "1") {
+      await resetClientAuthState();
     }
   } catch {
     // Abaikan error session awal
