@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KanaGo — Belajar Bahasa Jepang Simpel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-seal" aria-hidden="true">あ</span>
+        <div>
+          <span class="brand-name">KanaGo</span>
+          <span class="brand-sub">Belajar Bahasa Jepang</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="stat-pill" title="Kata & huruf yang sudah kamu tandai hafal">
+          <span class="stat-dot"></span>
+          <span id="masteredCount">0</span> Hafal
+        </div>
+        <div class="stat-pill" title="Skor kuis terbaikmu">
+          <span>★</span>
+          <span id="bestScore">0</span>%
+        </div>
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Ganti tema terang atau gelap" title="Ganti tema">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero-card">
+      <div class="hero-copy">
+        <span class="badge-jp">こんにちは • Selamat Belajar</span>
+        <h1>Kuasai Hiragana, Katakana, &amp; Kosakata Dasar dengan Santai</h1>
+        <p>
+          Klik huruf untuk mendengar pelafalan Jepang, latih ingatan dengan kartu flashcard, dan uji kemampuanmu lewat kuis kilat.
+        </p>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="kanji-stamp">
+          <span class="kanji-big">日本語</span>
+          <span class="kanji-romaji">Nihongo</span>
+        </div>
+      </div>
+    </section>
+
+    <nav class="mode-tabs" aria-label="Mode belajar">
+      <button class="tab-btn active" data-tab="kana" type="button">
+        <span class="tab-jp">あ</span> Huruf Kana
+      </button>
+      <button class="tab-btn" data-tab="tips" type="button">
+        <span class="tab-jp">法</span> Tips Hafal
+      </button>
+      <button class="tab-btn" data-tab="vocab" type="button">
+        <span class="tab-jp">語</span> Kosakata
+      </button>
+      <button class="tab-btn" data-tab="flashcard" type="button">
+        <span class="tab-jp">札</span> Flashcard
+      </button>
+      <button class="tab-btn" data-tab="quiz" type="button">
+        <span class="tab-jp">試</span> Kuis Kilat
+      </button>
+    </nav>
+
+    <!-- PANEL 1: KANA -->
+    <section id="panel-kana" class="panel active">
+      <div class="panel-toolbar">
+        <div class="segmented" role="group" aria-label="Pilih jenis huruf">
+          <button class="seg-btn active" data-kana="hiragana" type="button">Hiragana (ひらがな)</button>
+          <button class="seg-btn" data-kana="katakana" type="button">Katakana (カタカナ)</button>
+        </div>
+
+        <label class="toggle-chip">
+          <input type="checkbox" id="hideRomajiToggle" />
+          <span>Sembunyikan Romaji</span>
+        </label>
+      </div>
+
+      <div class="kana-layout">
+        <div class="kana-grid-wrap">
+          <div id="kanaGrid" class="kana-grid" aria-live="polite"></div>
+        </div>
+
+        <aside class="kana-detail card" id="kanaDetail">
+          <div class="detail-top">
+            <span class="detail-badge" id="detailType">Hiragana</span>
+            <button id="detailSpeakBtn" class="speak-btn" type="button" title="Dengarkan suara">
+              🔊 Dengarkan
+            </button>
+          </div>
+          <div class="detail-char" id="detailChar">あ</div>
+          <div class="detail-romaji" id="detailRomaji">a</div>
+          <p class="detail-tip" id="detailTip">Dibaca seperti 'a' pada kata 'apa'.</p>
+          <div class="detail-mnemonic">
+            <span class="example-label">💡 Trik Ingat Bentuk</span>
+            <p class="mnemonic-text" id="detailMnemonic"></p>
+          </div>
+          <div class="detail-example">
+            <span class="example-label">Contoh Kata</span>
+            <div class="example-word" id="detailExampleWord">あめ (ame)</div>
+            <div class="example-meaning" id="detailExampleMeaning">Hujan</div>
+          </div>
+          <button id="detailMasterBtn" class="btn-outline full-width" type="button">
+            Tandai Sudah Hafal
+          </button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PANEL 2: VOCAB -->
+    <section id="panel-vocab" class="panel">
+      <div class="panel-toolbar">
+        <div class="category-pills" id="vocabCategories"></div>
+        <div class="search-box">
+          <input id="vocabSearch" type="search" placeholder="Cari kata / arti..." aria-label="Cari kosakata" />
+        </div>
+      </div>
+
+      <div id="vocabGrid" class="vocab-grid"></div>
+    </section>
+
+    <!-- PANEL 3: FLASHCARD -->
+    <section id="panel-flashcard" class="panel">
+      <div class="panel-toolbar">
+        <div class="segmented" role="group" aria-label="Sumber kartu flashcard">
+          <button class="seg-btn active" data-deck="hiragana" type="button">Hiragana</button>
+          <button class="seg-btn" data-deck="katakana" type="button">Katakana</button>
+          <button class="seg-btn" data-deck="vocab" type="button">Kosakata</button>
+        </div>
+        <div class="deck-progress">
+          Kartu <span id="fcIndex">1</span> / <span id="fcTotal">10</span>
+        </div>
+      </div>
+
+      <div class="flashcard-stage">
+        <div id="flashcard" class="flashcard" tabindex="0" role="button" aria-label="Klik untuk membalik kartu">
+          <div class="flashcard-face flashcard-front">
+            <span class="fc-tag" id="fcTag">Hiragana</span>
+            <div class="fc-main" id="fcFrontMain">あ</div>
+            <div class="fc-sub" id="fcFrontSub">Klik kartu untuk lihat arti</div>
+            <button id="fcSpeakBtn" class="speak-btn fc-audio" type="button">🔊 Putar Suara</button>
+          </div>
+          <div class="flashcard-face flashcard-back">
+            <span class="fc-tag">Jawaban</span>
+            <div class="fc-romaji" id="fcBackRomaji">a</div>
+            <div class="fc-meaning" id="fcBackMeaning">Contoh: あめ (Hujan)</div>
+            <p class="fc-note" id="fcBackNote"></p>
+          </div>
+        </div>
+
+        <div class="fc-controls">
+          <button id="fcPrevBtn" class="btn-outline" type="button">← Sebelumnya</button>
+          <button id="fcShuffleBtn" class="btn-outline" type="button">🔀 Acak</button>
+          <button id="fcKnownBtn" class="btn-primary" type="button">✓ Sudah Hafal</button>
+          <button id="fcNextBtn" class="btn-outline" type="button">Berikutnya →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4: QUIZ -->
+    <section id="panel-quiz" class="panel">
+      <div class="quiz-shell card">
+        <div id="quizSetup" class="quiz-setup">
+          <h2>Uji Kemampuanmu!</h2>
+          <p>Pilih materi kuis kilat (10 soal pilihan ganda) untuk melatih ingatanmu.</p>
+          <div class="quiz-mode-grid">
+            <button class="quiz-choice-card" data-quiz="hiragana" type="button">
+              <span class="qc-jp">あいう</span>
+              <strong>Kuis Hiragana</strong>
+              <span>Tebak romaji dari huruf Hiragana</span>
+            </button>
+            <button class="quiz-choice-card" data-quiz="katakana" type="button">
+              <span class="qc-jp">アイウ</span>
+              <strong>Kuis Katakana</strong>
+              <span>Tebak romaji dari huruf Katakana</span>
+            </button>
+            <button class="quiz-choice-card" data-quiz="vocab" type="button">
+              <span class="qc-jp">言葉</span>
+              <strong>Kuis Kosakata</strong>
+              <span>Tebak arti kata &amp; frasa populer</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="quizActive" class="quiz-active hidden">
+          <div class="quiz-header">
+            <span id="quizProgressText">Soal 1 / 10</span>
+            <span class="quiz-score-badge">Skor: <strong id="quizLiveScore">0</strong></span>
+          </div>
+          <div class="progress-track">
+            <div id="quizProgressBar" class="progress-fill"></div>
+          </div>
+
+          <div class="quiz-question-box">
+            <p class="quiz-prompt-label" id="quizPromptLabel">Apa bacaan huruf ini?</p>
+            <div class="quiz-question-char" id="quizQuestionChar">あ</div>
+            <button id="quizSpeakBtn" class="speak-btn" type="button">🔊 Dengarkan</button>
+          </div>
+
+          <div id="quizOptions" class="quiz-options"></div>
+          <p id="quizFeedback" class="quiz-feedback" aria-live="polite"></p>
+        </div>
+
+        <div id="quizResult" class="quiz-result hidden">
+          <div class="result-stamp" id="resultStamp">素晴らしい!</div>
+          <h2 id="resultTitle">Kerja Bagus!</h2>
+          <p class="result-score">Skor Akhir: <strong id="resultPercent">80%</strong> (<span id="resultFraction">8/10</span> benar)</p>
+          <div class="result-actions">
+            <button id="quizRetryBtn" class="btn-primary" type="button">Ulangi Kuis</button>
+            <button id="quizChangeBtn" class="btn-outline" type="button">Pilih Materi Lain</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 5: TIPS MENGHAFAL -->
+    <section id="panel-tips" class="panel">
+      <div class="panel-toolbar">
+        <div class="segmented" role="group" aria-label="Filter tips menghafal">
+          <button class="seg-btn active" data-tips-filter="all" type="button">Semua Tips</button>
+          <button class="seg-btn" data-tips-filter="hiragana" type="button">Hiragana (ひらがな)</button>
+          <button class="seg-btn" data-tips-filter="katakana" type="button">Katakana (カタカナ)</button>
+          <button class="seg-btn" data-tips-filter="similar" type="button">Huruf Mirip</button>
+        </div>
+        <div class="search-box">
+          <input id="tipsSearch" type="search" placeholder="Cari huruf / trik ingat..." aria-label="Cari tips menghafal" />
+        </div>
+      </div>
+
+      <div id="tipsStrategiesSection" class="tips-section">
+        <div class="section-head">
+          <h2>5 Strategi Cepat Menghafal Kana</h2>
+          <p>Metode bertahap agar hafalan lebih menempel dan tidak mudah tertukar.</p>
+        </div>
+        <div id="tipsStrategiesGrid" class="tips-strategy-grid"></div>
+      </div>
+
+      <div id="tipsSimilarSection" class="tips-section">
+        <div class="section-head">
+          <h2>Awas Tertukar! Pasangan Huruf Mirip</h2>
+          <p>Klik huruf untuk mendengar suara dan perhatikan perbedaan coretan kuncinya.</p>
+        </div>
+        <div id="tipsSimilarGrid" class="tips-similar-grid"></div>
+      </div>
+
+      <div id="tipsMnemonicSection" class="tips-section">
+        <div class="section-head">
+          <h2>Kamus Trik Ingat (Mnemonik Visual)</h2>
+          <p>Bayangkan bentuk huruf sebagai gambar atau benda supaya langsung teringat saat membaca.</p>
+        </div>
+        <div id="tipsMnemonicGrid" class="tips-mnemonic-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p>Tips: Aktifkan suara perangkat untuk mendengar pelafalan bahasa Jepang (Web Speech API <code>ja-JP</code>).</p>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
