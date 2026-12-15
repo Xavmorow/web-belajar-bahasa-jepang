@@ -1,4 +1,5 @@
 import { createRequire } from "module";
+import fs from "fs";
 import path from "path";
 import * as wanakana from "wanakana";
 import {
@@ -13,9 +14,15 @@ const kuromoji = require("kuromoji");
 
 let tokenizerPromise = null;
 
+function resolveDicPath() {
+  const localBundled = path.join(process.cwd(), "api", "_dict");
+  if (fs.existsSync(localBundled)) return localBundled;
+  return path.join(path.dirname(require.resolve("kuromoji/package.json")), "dict");
+}
+
 function getTokenizer() {
   if (!tokenizerPromise) {
-    const dicPath = path.join(process.cwd(), "node_modules", "kuromoji", "dict");
+    const dicPath = resolveDicPath();
     tokenizerPromise = new Promise((resolve, reject) => {
       kuromoji.builder({ dicPath }).build((err, tokenizer) => {
         if (err) {

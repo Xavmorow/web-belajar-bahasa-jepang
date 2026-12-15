@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/translate.js": {
-      "includeFiles": "node_modules/kuromoji/dict/**"
+      "includeFiles": "api/_dict/**"
     }
   }
 }
