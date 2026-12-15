@@ -2,6 +2,13 @@ import { GRAMMAR_DATA, GRAMMAR_TIPS } from "./grammar-data.js";
 import { KANJI_DATA, KANJI_TIPS } from "./kanji-data.js";
 import { JLPT_EXAMS } from "./jlpt-data.js";
 import {
+  NATURAL_PHRASES,
+  findCuratedTranslation,
+  preprocessIndonesianForApi,
+  naturalizeJapaneseOutput,
+  naturalizeIndonesianOutput,
+} from "./translate-data.js";
+import {
   supabase,
   isSupabaseConfigured,
   signUpWithEmail,
@@ -219,6 +226,10 @@ const state = {
   kanjiTipsOpen: false,
   tipsFilter: "all",
   tipsSearch: "",
+  translateDirection: "id-ja",
+  translatePhraseCat: "Semua",
+  translateCasualText: "",
+  translatePoliteText: "",
   flashcardDeck: "hiragana",
   flashcardIndex: 0,
   flashcardItems: [],
@@ -1491,6 +1502,252 @@ function initEvents() {
       // Abaikan jika gagal signout
     }
   });
+
+  // Translator ID <-> JA
+  document.getElementById("trSwapBtn").addEventListener("click", () => {
+    state.translateDirection = state.translateDirection === "id-ja" ? "ja-id" : "id-ja";
+    renderTranslateDirection();
+    const currentInput = document.getElementById("trInput").value.trim();
+    if (currentInput) {
+      // Jika sudah ada hasil gaya santai, tukar agar user langsung bisa translate balik
+      if (state.translateCasualText) {
+        document.getElementById("trInput").value = state.translateCasualText;
+        document.getElementById("trCharCount").textContent = `${state.translateCasualText.length} / 500`;
+        runTranslate();
+      }
+    }
+  });
+
+  document.getElementById("trInput").addEventListener("input", (e) => {
+    document.getElementById("trCharCount").textContent = `${e.target.value.length} / 500`;
+  });
+
+  document.getElementById("trInput").addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      runTranslate();
+    }
+  });
+
+  document.getElementById("trSubmitBtn").addEventListener("click", runTranslate);
+
+  document.getElementById("trClearBtn").addEventListener("click", () => {
+    document.getElementById("trInput").value = "";
+    document.getElementById("trCharCount").textContent = "0 / 500";
+    document.getElementById("trErrorBox").classList.add("hidden");
+    state.translateCasualText = "";
+    state.translatePoliteText = "";
+    document.getElementById("trCasualText").textContent = "Hasil gaya santai akan muncul di sini...";
+    document.getElementById("trCasualSub").textContent =
+      "Dipakai saat ngobrol akrab dengan teman atau chat harian.";
+    document.getElementById("trPoliteText").textContent = "Hasil gaya sopan wajar akan muncul di sini...";
+    document.getElementById("trPoliteSub").textContent =
+      "Aman untuk orang baru, staf toko, atau rekan kerja tanpa terdengar seperti robot.";
+    document.getElementById("trNoteBox").classList.add("hidden");
+  });
+
+  document.getElementById("trSpeakInputBtn").addEventListener("click", () => {
+    const val = document.getElementById("trInput").value.trim();
+    if (val) speakJapanese(val);
+  });
+
+  document.getElementById("trSpeakCasualBtn").addEventListener("click", () => {
+    if (state.translateCasualText) speakJapanese(state.translateCasualText);
+  });
+
+  document.getElementById("trSpeakPoliteBtn").addEventListener("click", () => {
+    if (state.translatePoliteText) speakJapanese(state.translatePoliteText);
+  });
+
+  document.getElementById("trCopyCasualBtn").addEventListener("click", (e) => {
+    copyTranslateResult(state.translateCasualText, e.currentTarget);
+  });
+
+  document.getElementById("trCopyPoliteBtn").addEventListener("click", (e) => {
+    copyTranslateResult(state.translatePoliteText, e.currentTarget);
+  });
+}
+
+// --- NATURAL TRANSLATOR ID <-> JA ---
+function renderTranslateDirection() {
+  const isIdToJa = state.translateDirection === "id-ja";
+  document.getElementById("trFromLang").textContent = isIdToJa ? "🇮🇩 Indonesia" : "🇯🇵 Jepang";
+  document.getElementById("trToLang").textContent = isIdToJa ? "🇯🇵 Jepang" : "🇮🇩 Indonesia";
+  document.getElementById("trInputLabel").textContent = isIdToJa
+    ? "Ketik kalimat Indonesia (boleh santai/singkatan chat)"
+    : "Ketik kalimat Jepang (boleh kasual/chat/anime)";
+  document.getElementById("trInput").placeholder = isIdToJa
+    ? "Contoh: Lagi di mana nih? Aku otw ya..."
+    : "Contoh: 今どこ？もう着いた？ / マジで助かった！";
+
+  document.getElementById("trSpeakInputBtn").classList.toggle("hidden", isIdToJa);
+  document.getElementById("trSpeakCasualBtn").classList.toggle("hidden", !isIdToJa);
+  document.getElementById("trSpeakPoliteBtn").classList.toggle("hidden", !isIdToJa);
+}
+
+function renderTranslatePhraseCats() {
+  const cats = ["Semua", ...new Set(NATURAL_PHRASES.map((p) => p.cat))];
+  const wrap = document.getElementById("trPhraseCats");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+
+  cats.forEach((cat) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `cat-pill ${state.translatePhraseCat === cat ? "active" : ""}`;
+    btn.textContent = cat;
+    btn.addEventListener("click", () => {
+      state.translatePhraseCat = cat;
+      renderTranslatePhraseCats();
+      renderTranslatePhrases();
+    });
+    wrap.appendChild(btn);
+  });
+}
+
+function renderTranslatePhrases() {
+  const grid = document.getElementById("trPhraseGrid");
+  if (!grid) return;
+  const list = NATURAL_PHRASES.filter(
+    (p) => state.translatePhraseCat === "Semua" || p.cat === state.translatePhraseCat
+  );
+
+  grid.innerHTML = "";
+  list.forEach((p) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "tr-phrase-card";
+    card.innerHTML = `
+      <span class="vocab-cat">${p.cat}</span>
+      <span class="tr-phrase-id"></span>
+      <span class="tr-phrase-ja"></span>
+      <span class="tr-phrase-romaji"></span>
+    `;
+    card.querySelector(".tr-phrase-id").textContent = p.idCasual;
+    card.querySelector(".tr-phrase-ja").textContent = p.jaCasual;
+    card.querySelector(".tr-phrase-romaji").textContent = p.jaCasualRomaji;
+
+    card.addEventListener("click", () => {
+      const val = state.translateDirection === "id-ja" ? p.idCasual : p.jaCasual;
+      const inputEl = document.getElementById("trInput");
+      inputEl.value = val;
+      document.getElementById("trCharCount").textContent = `${val.length} / 500`;
+      runTranslate();
+      speakJapanese(p.jaCasual);
+    });
+
+    grid.appendChild(card);
+  });
+}
+
+async function copyTranslateResult(text, btn) {
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    const prev = btn.textContent;
+    btn.textContent = "✓ Tersalin";
+    setTimeout(() => {
+      btn.textContent = prev;
+    }, 1200);
+  } catch {
+    // Abaikan jika clipboard diblokir
+  }
+}
+
+async function translateFallbackDirect(text, direction) {
+  const isIdToJa = direction === "id-ja";
+  const queryText = isIdToJa ? preprocessIndonesianForApi(text) : text;
+  const langPair = isIdToJa ? "id|ja" : "ja|id";
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(queryText)}&langpair=${langPair}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Status ${res.status}`);
+  const data = await res.json();
+  const translated = String(data?.responseData?.translatedText || "").trim();
+  if (!translated) throw new Error("Hasil terjemahan kosong");
+  const variants = isIdToJa
+    ? naturalizeJapaneseOutput(translated)
+    : naturalizeIndonesianOutput(translated);
+  return {
+    ...variants,
+    note: isIdToJa
+      ? "Otomatis disaring agar tidak memakai 'watashi/anata' berlebihan seperti buku teks kaku."
+      : "Disesuaikan ke gaya percakapan Indonesia sehari-hari yang wajar.",
+  };
+}
+
+async function runTranslate() {
+  const rawText = document.getElementById("trInput").value.trim();
+  const errorBox = document.getElementById("trErrorBox");
+  const submitBtn = document.getElementById("trSubmitBtn");
+
+  errorBox.classList.add("hidden");
+  if (!rawText) {
+    errorBox.textContent = "Tulis dulu kalimat yang ingin diterjemahkan.";
+    errorBox.classList.remove("hidden");
+    return;
+  }
+
+  const curated = findCuratedTranslation(rawText, state.translateDirection);
+  if (curated) {
+    applyTranslationOutput(curated);
+    return;
+  }
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Menerjemahkan...";
+
+  try {
+    let result = null;
+    try {
+      const apiRes = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: rawText, direction: state.translateDirection }),
+      });
+      if (apiRes.ok) {
+        result = await apiRes.json();
+      } else if (apiRes.status === 404 || apiRes.status === 405) {
+        result = await translateFallbackDirect(rawText, state.translateDirection);
+      } else {
+        const errBody = await apiRes.json().catch(() => null);
+        throw new Error(errBody?.error || "Gagal menerjemahkan");
+      }
+    } catch (innerErr) {
+      // Fallback langsung bila dijalankan di vite dev lokal tanpa vercel dev
+      if (!result && (innerErr instanceof TypeError || String(innerErr.message).includes("Failed to fetch"))) {
+        result = await translateFallbackDirect(rawText, state.translateDirection);
+      } else if (!result) {
+        throw innerErr;
+      }
+    }
+
+    if (result) applyTranslationOutput(result);
+  } catch (err) {
+    errorBox.textContent =
+      err?.message || "Layanan terjemahan sedang sibuk. Coba ulangi atau pilih contoh frasa di bawah.";
+    errorBox.classList.remove("hidden");
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Terjemahkan →";
+  }
+}
+
+function applyTranslationOutput(res) {
+  state.translateCasualText = res.casual || "";
+  state.translatePoliteText = res.polite || "";
+
+  document.getElementById("trCasualText").textContent = res.casual || "-";
+  document.getElementById("trCasualSub").textContent = res.casualSub || "";
+  document.getElementById("trPoliteText").textContent = res.polite || "-";
+  document.getElementById("trPoliteSub").textContent = res.politeSub || "";
+
+  const noteBox = document.getElementById("trNoteBox");
+  if (res.note) {
+    noteBox.textContent = `💡 Catatan Bahasa: ${res.note}`;
+    noteBox.classList.remove("hidden");
+  } else {
+    noteBox.classList.add("hidden");
+  }
 }
 
 // --- JLPT EXAM & CERTIFICATE ---
@@ -2376,6 +2633,9 @@ function init() {
   renderKanjiCategories();
   renderKanjiGrid();
   renderJlptSetupBadges();
+  renderTranslateDirection();
+  renderTranslatePhraseCats();
+  renderTranslatePhrases();
   buildFlashcardDeck("hiragana", false);
   initEvents();
   hydrateFromSupabase();

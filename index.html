@@ -101,6 +101,9 @@
           <button class="welcome-chip" data-jump-tab="jlpt" type="button">
             <span class="wc-jp">認</span> Tes JLPT
           </button>
+          <button class="welcome-chip" data-jump-tab="translate" type="button">
+            <span class="wc-jp">訳</span> Translate
+          </button>
         </div>
       </div>
       <div class="hero-visual" aria-hidden="true">
@@ -135,6 +138,9 @@
       </button>
       <button class="tab-btn" data-tab="jlpt" type="button">
         <span class="tab-jp">認</span> Tes JLPT
+      </button>
+      <button class="tab-btn" data-tab="translate" type="button">
+        <span class="tab-jp">訳</span> Translate
       </button>
     </nav>
 
@@ -579,6 +585,91 @@
         </div>
 
         <div id="jlptReviewList" class="jlpt-review-list hidden"></div>
+      </div>
+    </section>
+
+    <!-- PANEL 4C: TRANSLATE NATURAL ID <-> JA -->
+    <section id="panel-translate" class="panel">
+      <div class="tr-shell card">
+        <div class="tr-head">
+          <div>
+            <span class="badge-jp">自然な会話 • Obrolan Sehari-hari</span>
+            <h2>Translate Indonesia ↔ Jepang (Natural &amp; Non-Baku)</h2>
+            <p>
+              Hasil terjemahan disesuaikan dengan gaya bicara logis orang Indonesia &amp; Jepang sehari-hari — bukan terjemahan kaku buku teks.
+            </p>
+          </div>
+          <div class="tr-direction-bar">
+            <span class="tr-lang-pill" id="trFromLang">🇮🇩 Indonesia</span>
+            <button id="trSwapBtn" class="speak-btn tr-swap-btn" type="button" title="Tukar arah bahasa">
+              ⇄ Tukar
+            </button>
+            <span class="tr-lang-pill" id="trToLang">🇯🇵 Jepang</span>
+          </div>
+        </div>
+
+        <div class="tr-workspace">
+          <div class="tr-input-box">
+            <div class="tr-box-top">
+              <label for="trInput" id="trInputLabel">Ketik kalimat Indonesia (boleh santai/singkatan chat)</label>
+              <span class="tr-char-count" id="trCharCount">0 / 500</span>
+            </div>
+            <textarea
+              id="trInput"
+              rows="4"
+              maxlength="500"
+              placeholder="Contoh: Lagi di mana nih? Aku otw ya..."
+            ></textarea>
+            <div class="tr-input-actions">
+              <div class="tr-left-btns">
+                <button id="trSpeakInputBtn" class="speak-btn hidden" type="button">🔊 Dengar Input</button>
+                <button id="trClearBtn" class="btn-outline tr-clear-btn" type="button">✕ Hapus</button>
+              </div>
+              <button id="trSubmitBtn" class="btn-primary" type="button">Terjemahkan →</button>
+            </div>
+          </div>
+
+          <div class="tr-output-col">
+            <div id="trErrorBox" class="auth-alert is-error hidden" role="alert"></div>
+
+            <div class="tr-result-card tr-result-casual">
+              <div class="tr-result-top">
+                <span class="level-badge level-easy">Gaya Santai • Obrolan Teman</span>
+                <div class="tr-result-tools">
+                  <button id="trSpeakCasualBtn" class="speak-btn hidden" type="button">🔊 Dengar</button>
+                  <button id="trCopyCasualBtn" class="speak-btn" type="button">📋 Salin</button>
+                </div>
+              </div>
+              <div id="trCasualText" class="tr-result-main">Hasil gaya santai akan muncul di sini...</div>
+              <div id="trCasualSub" class="tr-result-sub">Dipakai saat ngobrol akrab dengan teman atau chat harian.</div>
+            </div>
+
+            <div class="tr-result-card tr-result-polite">
+              <div class="tr-result-top">
+                <span class="level-badge level-medium">Gaya Sopan Wajar • Tidak Kaku</span>
+                <div class="tr-result-tools">
+                  <button id="trSpeakPoliteBtn" class="speak-btn hidden" type="button">🔊 Dengar</button>
+                  <button id="trCopyPoliteBtn" class="speak-btn" type="button">📋 Salin</button>
+                </div>
+              </div>
+              <div id="trPoliteText" class="tr-result-main">Hasil gaya sopan wajar akan muncul di sini...</div>
+              <div id="trPoliteSub" class="tr-result-sub">Aman untuk orang baru, staf toko, atau rekan kerja tanpa terdengar seperti robot.</div>
+            </div>
+
+            <div id="trNoteBox" class="tr-note-box hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tr-phrases-section">
+        <div class="section-head">
+          <h2>Contoh Kalimat Natural Sehari-hari</h2>
+          <p>Klik salah satu kartu untuk langsung menerjemahkan dan mendengarkan pengucapannya.</p>
+        </div>
+        <div class="vocab-cats-row">
+          <div class="category-pills" id="trPhraseCats"></div>
+        </div>
+        <div id="trPhraseGrid" class="tr-phrase-grid"></div>
       </div>
     </section>
 

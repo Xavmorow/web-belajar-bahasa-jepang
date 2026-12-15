@@ -11,6 +11,7 @@ Aplikasi web simpel dan interaktif untuk belajar dasar bahasa Jepang dengan tamp
 - **Flashcard 3D**: Kartu bolak-balik interaktif (Kana, Kosakata, Grammar Dasar, Bunpō Chūkyū, serta Kanji Mudah/Menengah/Susah) dengan fitur acak dan progres hafalan.
 - **Kuis Kilat**: 10 soal pilihan ganda (Kana, Kosakata, Kasual/Sosmed, Grammar Dasar, Bunpō Chūkyū, dan Kanji Mudah/Menengah/Susah) dengan skor langsung & penyimpanan skor terbaik.
 - **Tes Simulasi JLPT N5 & N4 + Sertifikat**: Simulasi ujian lengkap (*Moji-Goi*, *Bunpō*, dan *Dokkai*) dengan batas waktu countdown (**10 menit** untuk N5, **15 menit** untuk N4), navigasi soal, pembahasan lengkap, serta **sertifikat kelulusan digital** (dapat diunduh PNG atau dicetak PDF) jika mencapai skor minimal (**70%** untuk N5, **75%** untuk N4).
+- **Translate Natural Indonesia ↔ Jepang**: Penerjemah dua arah dengan pilihan gaya **Santai (obrolan teman/chat)** dan **Sopan Wajar (tidak kaku)**, pengenalan singkatan chat Indonesia (`gw`, `lu`, `otw`, `gak`, `bgt`), penghapusan kata ganti kaku (`わたし/あなた`), audio pelafalan Jepang, dan frasa obrolan harian siap pakai.
 
 ## Menjalankan Secara Lokal
 
