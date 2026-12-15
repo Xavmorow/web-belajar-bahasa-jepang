@@ -124,11 +124,20 @@
 
     <!-- PANEL 2: VOCAB -->
     <section id="panel-vocab" class="panel">
-      <div class="panel-toolbar">
-        <div class="category-pills" id="vocabCategories"></div>
-        <div class="search-box">
-          <input id="vocabSearch" type="search" placeholder="Cari kata / arti..." aria-label="Cari kosakata" />
+      <div class="panel-toolbar vocab-toolbar">
+        <div class="segmented" role="group" aria-label="Pilih gaya bahasa">
+          <button class="seg-btn active" data-tone="all" type="button">Semua Gaya</button>
+          <button class="seg-btn" data-tone="formal" type="button">Formal</button>
+          <button class="seg-btn" data-tone="kasual" type="button">Kasual Harian</button>
+          <button class="seg-btn" data-tone="sosmed" type="button">Sosmed &amp; Slang</button>
         </div>
+        <div class="search-box">
+          <input id="vocabSearch" type="search" placeholder="Cari kata / slang / arti..." aria-label="Cari kosakata" />
+        </div>
+      </div>
+
+      <div class="vocab-cats-row">
+        <div class="category-pills" id="vocabCategories"></div>
       </div>
 
       <div id="vocabGrid" class="vocab-grid"></div>
@@ -140,7 +149,8 @@
         <div class="segmented" role="group" aria-label="Sumber kartu flashcard">
           <button class="seg-btn active" data-deck="hiragana" type="button">Hiragana</button>
           <button class="seg-btn" data-deck="katakana" type="button">Katakana</button>
-          <button class="seg-btn" data-deck="vocab" type="button">Kosakata</button>
+          <button class="seg-btn" data-deck="vocab" type="button">Semua Kosakata</button>
+          <button class="seg-btn" data-deck="casual" type="button">Kasual &amp; Sosmed</button>
         </div>
         <div class="deck-progress">
           Kartu <span id="fcIndex">1</span> / <span id="fcTotal">10</span>
@@ -193,6 +203,11 @@
               <span class="qc-jp">言葉</span>
               <strong>Kuis Kosakata</strong>
               <span>Tebak arti kata &amp; frasa populer</span>
+            </button>
+            <button class="quiz-choice-card" data-quiz="casual" type="button">
+              <span class="qc-jp">マジ・草</span>
+              <strong>Kasual &amp; Sosmed</strong>
+              <span>Tebak bahasa gaul harian &amp; X/TikTok</span>
             </button>
           </div>
         </div>

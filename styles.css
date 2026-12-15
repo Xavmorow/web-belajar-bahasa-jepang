@@ -648,6 +648,10 @@ input {
   border-color: var(--accent);
 }
 
+.vocab-cats-row {
+  margin-bottom: 1.05rem;
+}
+
 .vocab-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
@@ -677,6 +681,13 @@ input {
   gap: 0.5rem;
 }
 
+.vocab-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .vocab-cat {
   font-size: 0.72rem;
   font-weight: 700;
@@ -684,6 +695,30 @@ input {
   background: var(--accent-soft);
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
+}
+
+.tone-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.2rem 0.52rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.tone-formal {
+  color: var(--text-muted);
+  background: var(--surface-soft);
+  border-color: var(--border);
+}
+
+.tone-kasual {
+  color: var(--matcha);
+  background: var(--matcha-soft);
+}
+
+.tone-sosmed {
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 15%, transparent);
 }
 
 .vocab-jp {
@@ -703,6 +738,15 @@ input {
   font-size: 0.95rem;
   color: var(--text);
   font-weight: 500;
+}
+
+.vocab-note {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  background: var(--surface-soft);
+  padding: 0.5rem 0.7rem;
+  border-radius: 10px;
 }
 
 .vocab-actions {

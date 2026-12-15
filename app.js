@@ -127,32 +127,61 @@ const SIMILAR_KANA = [
 ];
 
 const VOCAB_DATA = [
-  { id: "v1", cat: "Salam", jp: "おはようございます", romaji: "Ohayō gozaimasu", idText: "Selamat pagi (sopan)", note: "Dipakai hingga sekitar pukul 10 pagi." },
-  { id: "v2", cat: "Salam", jp: "こんにちは", romaji: "Konnichiwa", idText: "Halo / Selamat siang", note: "Sapaan umum di siang hari." },
-  { id: "v3", cat: "Salam", jp: "こんばんは", romaji: "Konbanwa", idText: "Selamat malam", note: "Dipakai saat bertemu di malam hari." },
-  { id: "v4", cat: "Salam", jp: "ありがとうございます", romaji: "Arigatō gozaimasu", idText: "Terima kasih banyak", note: "Bentuk sopan; kasualnya 'Arigatō'." },
-  { id: "v5", cat: "Salam", jp: "すみません", romaji: "Sumimasen", idText: "Permisi / Maaf", note: "Sangat serbaguna untuk meminta tolong atau minta maaf." },
-  { id: "v6", cat: "Salam", jp: "さようなら", romaji: "Sayōnara", idText: "Selamat tinggal", note: "Untuk perpisahan yang cukup lama." },
+  // Formal / Sopan
+  { id: "v1", cat: "Salam", tone: "formal", jp: "おはようございます", romaji: "Ohayō gozaimasu", idText: "Selamat pagi (sopan)", note: "Dipakai hingga sekitar pukul 10 pagi ke guru/atasan/orang baru." },
+  { id: "v2", cat: "Salam", tone: "formal", jp: "こんにちは", romaji: "Konnichiwa", idText: "Halo / Selamat siang", note: "Sapaan umum di siang hari." },
+  { id: "v3", cat: "Salam", tone: "formal", jp: "こんばんは", romaji: "Konbanwa", idText: "Selamat malam", note: "Dipakai saat bertemu di malam hari." },
+  { id: "v4", cat: "Salam", tone: "formal", jp: "ありがとうございます", romaji: "Arigatō gozaimasu", idText: "Terima kasih banyak", note: "Bentuk sopan; ke teman cukup 'Arigatō'." },
+  { id: "v5", cat: "Salam", tone: "formal", jp: "すみません", romaji: "Sumimasen", idText: "Permisi / Maaf", note: "Sangat serbaguna untuk meminta tolong atau minta maaf." },
+  { id: "v6", cat: "Salam", tone: "formal", jp: "さようなら", romaji: "Sayōnara", idText: "Selamat tinggal", note: "Untuk perpisahan yang cukup lama (jarang dipakai ke teman sehari-hari)." },
 
-  { id: "v7", cat: "Sehari-hari", jp: "はい / いいえ", romaji: "Hai / Iie", idText: "Ya / Tidak", note: "Jawaban dasar dalam percakapan." },
-  { id: "v8", cat: "Sehari-hari", jp: "おねがいします", romaji: "Onegaishimasu", idText: "Tolong / Mohon bantuannya", note: "Digunakan saat memesan atau meminta bantuan." },
-  { id: "v9", cat: "Sehari-hari", jp: "わかりました", romaji: "Wakarimashita", idText: "Saya mengerti", note: "Jika tidak mengerti: 'Wakarimasen'." },
-  { id: "v10", cat: "Sehari-hari", jp: "ともだち", romaji: "Tomodachi", idText: "Teman", note: "Teman dekat atau sahabat." },
-  { id: "v11", cat: "Sehari-hari", jp: "だいじょうぶ", romaji: "Daijōbu", idText: "Tidak apa-apa / Baik-baik saja", note: "Bisa juga dipakai untuk bertanya 'Apakah kamu baik-baik saja?'." },
+  { id: "v7", cat: "Sehari-hari", tone: "formal", jp: "はい / いいえ", romaji: "Hai / Iie", idText: "Ya / Tidak", note: "Jawaban dasar dalam situasi sopan." },
+  { id: "v8", cat: "Sehari-hari", tone: "formal", jp: "おねがいします", romaji: "Onegaishimasu", idText: "Tolong / Mohon bantuannya", note: "Digunakan saat memesan atau meminta bantuan." },
+  { id: "v9", cat: "Sehari-hari", tone: "formal", jp: "わかりました", romaji: "Wakarimashita", idText: "Saya mengerti", note: "Jika tidak mengerti: 'Wakarimasen'." },
+  { id: "v10", cat: "Sehari-hari", tone: "formal", jp: "ともだち", romaji: "Tomodachi", idText: "Teman", note: "Teman dekat atau sahabat." },
+  { id: "v11", cat: "Sehari-hari", tone: "formal", jp: "だいじょうぶ", romaji: "Daijōbu", idText: "Tidak apa-apa / Baik-baik saja", note: "Bisa juga dipakai untuk bertanya 'Apakah kamu baik-baik saja?'." },
 
-  { id: "v12", cat: "Makanan", jp: "みず", romaji: "Mizu", idText: "Air putih", note: "Air dingin di restoran biasanya gratis." },
-  { id: "v13", cat: "Makanan", jp: "ごはん", romaji: "Gohan", idText: "Nasi / Makanan", note: "Bisa berarti nasi maupun waktu makan." },
-  { id: "v14", cat: "Makanan", jp: "おいしい", romaji: "Oishii", idText: "Enak / Lezat", note: "Pujian yang paling disukai koki Jepang." },
-  { id: "v15", cat: "Makanan", jp: "いただきます", romaji: "Itadakimasu", idText: "Selamat makan", note: "Diucapkan sebelum mulai makan sebagai rasa syukur." },
-  { id: "v16", cat: "Makanan", jp: "ごちそうさまでした", romaji: "Gochisōsama deshita", idText: "Terima kasih atas makanannya", note: "Diucapkan setelah selesai makan." },
+  { id: "v12", cat: "Makanan", tone: "formal", jp: "みず", romaji: "Mizu", idText: "Air putih", note: "Air dingin di restoran biasanya gratis." },
+  { id: "v13", cat: "Makanan", tone: "formal", jp: "ごはん", romaji: "Gohan", idText: "Nasi / Makanan", note: "Bisa berarti nasi maupun waktu makan." },
+  { id: "v14", cat: "Makanan", tone: "formal", jp: "おいしい", romaji: "Oishii", idText: "Enak / Lezat", note: "Pujian yang paling disukai koki Jepang." },
+  { id: "v15", cat: "Makanan", tone: "formal", jp: "いただきます", romaji: "Itadakimasu", idText: "Selamat makan", note: "Diucapkan sebelum mulai makan sebagai rasa syukur." },
+  { id: "v16", cat: "Makanan", tone: "formal", jp: "ごちそうさまでした", romaji: "Gochisōsama deshita", idText: "Terima kasih atas makanannya", note: "Diucapkan setelah selesai makan." },
 
-  { id: "v17", cat: "Angka", jp: "いち・に・さん", romaji: "Ichi, Ni, San", idText: "Satu, Dua, Tiga", note: "Angka dasar 1–3." },
-  { id: "v18", cat: "Angka", jp: "よん・ご・ろく", romaji: "Yon, Go, Roku", idText: "Empat, Lima, Enam", note: "Angka dasar 4–6." },
-  { id: "v19", cat: "Angka", jp: "なな・はち・きゅう・じゅう", romaji: "Nana, Hachi, Kyū, Jū", idText: "Tujuh, Delapan, Sembilan, Sepuluh", note: "Angka dasar 7–10." },
+  { id: "v17", cat: "Angka", tone: "formal", jp: "いち・に・さん", romaji: "Ichi, Ni, San", idText: "Satu, Dua, Tiga", note: "Angka dasar 1–3." },
+  { id: "v18", cat: "Angka", tone: "formal", jp: "よん・ご・ろく", romaji: "Yon, Go, Roku", idText: "Empat, Lima, Enam", note: "Angka dasar 4–6." },
+  { id: "v19", cat: "Angka", tone: "formal", jp: "なな・はち・きゅう・じゅう", romaji: "Nana, Hachi, Kyū, Jū", idText: "Tujuh, Delapan, Sembilan, Sepuluh", note: "Angka dasar 7–10." },
 
-  { id: "v20", cat: "Perjalanan", jp: "えき", romaji: "Eki", idText: "Stasiun kereta", note: "Contoh: Tokyo Eki (Stasiun Tokyo)." },
-  { id: "v21", cat: "Perjalanan", jp: "トイレはどこですか", romaji: "Toire wa doko desu ka?", idText: "Di mana toilet?", note: "Pola '... wa doko desu ka?' = Di mana ...?" },
-  { id: "v22", cat: "Perjalanan", jp: "いくらですか", romaji: "Ikura desu ka?", idText: "Berapa harganya?", note: "Sangat berguna saat berbelanja." },
+  { id: "v20", cat: "Perjalanan", tone: "formal", jp: "えき", romaji: "Eki", idText: "Stasiun kereta", note: "Contoh: Tokyo Eki (Stasiun Tokyo)." },
+  { id: "v21", cat: "Perjalanan", tone: "formal", jp: "トイレはどこですか", romaji: "Toire wa doko desu ka?", idText: "Di mana toilet?", note: "Pola '... wa doko desu ka?' = Di mana ...?" },
+  { id: "v22", cat: "Perjalanan", tone: "formal", jp: "いくらですか", romaji: "Ikura desu ka?", idText: "Berapa harganya?", note: "Sangat berguna saat berbelanja." },
+
+  // Kasual Harian (Ngobrol santai bareng teman)
+  { id: "v23", cat: "Kasual Harian", tone: "kasual", jp: "おはよう", romaji: "Ohayō", idText: "Pagi!", note: "Sapaan santai ke teman atau keluarga tanpa 'gozaimasu'." },
+  { id: "v24", cat: "Kasual Harian", tone: "kasual", jp: "ありがとう", romaji: "Arigatō", idText: "Makasih!", note: "Bentuk santai ucapan terima kasih ke teman sebaya." },
+  { id: "v25", cat: "Kasual Harian", tone: "kasual", jp: "ごめんね", romaji: "Gomen ne", idText: "Maaf ya", note: "Permintaan maaf kasual ke teman dekat/keluarga (jangan ke atasan)." },
+  { id: "v26", cat: "Kasual Harian", tone: "kasual", jp: "じゃあね / またね", romaji: "Jaa ne / Mata ne", idText: "Dadah / Sampai ketemu lagi!", note: "Jauh lebih sering dipakai daripada 'sayōnara' saat berpisah dengan teman." },
+  { id: "v27", cat: "Kasual Harian", tone: "kasual", jp: "マジで？", romaji: "Maji de?", idText: "Seriusan?! / Beneran?", note: "Ekspresi kaget paling umum di percakapan santai anak muda." },
+  { id: "v28", cat: "Kasual Harian", tone: "kasual", jp: "やばい！", romaji: "Yabai!", idText: "Gila! / Kacau! / Keren banget!", note: "Bisa berarti buruk (bahaya/telat) atau positif (enak/keren parah) sesuai nada." },
+  { id: "v29", cat: "Kasual Harian", tone: "kasual", jp: "すごい！", romaji: "Sugoi!", idText: "Keren! / Hebat!", note: "Untuk memuji sesuatu yang mengagumkan." },
+  { id: "v30", cat: "Kasual Harian", tone: "kasual", jp: "わかる！", romaji: "Wakaru!", idText: "Ngerti banget! / Relate!", note: "Sering dipakai di obrolan & chat saat sepemikiran dengan cerita teman." },
+  { id: "v31", cat: "Kasual Harian", tone: "kasual", jp: "うまい！", romaji: "Umai!", idText: "Enak banget! / Jago!", note: "Versi kasual dari 'oishii' (makanan) atau 'jōzu' (keahlian)." },
+  { id: "v32", cat: "Kasual Harian", tone: "kasual", jp: "ねむい", romaji: "Nemui", idText: "Ngantuk banget", note: "Sering diucapkan atau ditulis saat begadang/pagi hari." },
+  { id: "v33", cat: "Kasual Harian", tone: "kasual", jp: "おなかすいた", romaji: "Onaka suita", idText: "Laper nih", note: "Ungkapan santai saat perut mulai lapar." },
+  { id: "v34", cat: "Kasual Harian", tone: "kasual", jp: "りょうかい！", romaji: "Ryōkai!", idText: "Oke / Siap!", note: "Sering dipakai di chat LINE/WA untuk mengiyakan rencana." },
+
+  // Sosmed & Slang Jepang (X/Twitter, TikTok, YouTube, Chat)
+  { id: "v35", cat: "Sosmed & Slang", tone: "sosmed", jp: "草 / www", romaji: "Kusa / Wara", idText: "Ngakak / Wkwkwk", note: "Singkatan dari 'warau' (tertawa). Deretan 'www' mirip rumput, jadi disebut 草 (kusa = rumput)." },
+  { id: "v36", cat: "Sosmed & Slang", tone: "sosmed", jp: "それな", romaji: "Sore na", idText: "Setuju banget! / Bener tuh!", note: "Balasan super populer di X/Twitter dan TikTok saat sangat setuju." },
+  { id: "v37", cat: "Sosmed & Slang", tone: "sosmed", jp: "エモい", romaji: "Emoi", idText: "Bikin baper / Estetik menyentuh", note: "Dari kata 'emotional'; untuk foto senja, lagu nostalgia, atau momen mengharukan." },
+  { id: "v38", cat: "Sosmed & Slang", tone: "sosmed", jp: "推し (おし)", romaji: "Oshi", idText: "Idola / Bias favorit", note: "Karakter anime, idol, atau kreator favorit yang paling kamu dukung." },
+  { id: "v39", cat: "Sosmed & Slang", tone: "sosmed", jp: "神 (かみ)", romaji: "Kami", idText: "Dewa / Keren parah (GOAT)", note: "Misal: 神回 (kamikai = episode dewa/terbaik), 神曲 (kamikyoku = lagu terbaik)." },
+  { id: "v40", cat: "Sosmed & Slang", tone: "sosmed", jp: "バズる", romaji: "Bazuru", idText: "Viral / Ramai dibahas", note: "Dari kata 'buzz'; dipakai untuk postingan atau video yang meledak di sosmed." },
+  { id: "v41", cat: "Sosmed & Slang", tone: "sosmed", jp: "ガチで", romaji: "Gachi de", idText: "Seriusan / Beneran parah", note: "Lebih tegas daripada 'maji de'. Contoh: ガチでありがとう (makasih banget!)." },
+  { id: "v42", cat: "Sosmed & Slang", tone: "sosmed", jp: "尊い (とうとい)", romaji: "Tōtoi", idText: "Terlalu berharga / Gemes banget", note: "Reaksi fans di sosmed saat melihat momen manis oshi atau pasangan favorit." },
+  { id: "v43", cat: "Sosmed & Slang", tone: "sosmed", jp: "ワンチャン", romaji: "Wanchan", idText: "Ada kemungkinan / Siapa tahu bisa", note: "Dari 'one chance'. Dipakai di chat & sosmed saat peluang masih terbuka." },
+  { id: "v44", cat: "Sosmed & Slang", tone: "sosmed", jp: "ぴえん", romaji: "Pien", idText: "Sedih lucu / Huhu 🥺", note: "Slang sosmed untuk sedih ringan atau dramatis secara imut (sering dengan emoji 🥺)." },
+  { id: "v45", cat: "Sosmed & Slang", tone: "sosmed", jp: "沼 (ぬま)", romaji: "Numa", idText: "Rawa / Ketagihan berat", note: "Terjebak masuk ke hobi/fandom tertentu sampai susah keluar (contoh: 推し沼)." },
+  { id: "v46", cat: "Sosmed & Slang", tone: "sosmed", jp: "りょ / おつ", romaji: "Ryo / Otsu", idText: "Sip (ok) / Good job!", note: "'りょ' = singkatan chat dari ryōkai; 'おつ' = dari otsukaresama (sering di komentar live/stream)." },
 ];
 
 const STORAGE_KEY = "kanago_state_v1";
@@ -162,6 +191,7 @@ const state = {
   hideRomaji: false,
   selectedKanaIndex: 0,
   vocabCategory: "Semua",
+  vocabTone: "all",
   vocabSearch: "",
   tipsFilter: "all",
   tipsSearch: "",
@@ -313,8 +343,19 @@ function renderKanaDetail() {
 }
 
 // --- VOCAB ---
+const TONE_LABELS = {
+  formal: "Formal",
+  kasual: "Kasual",
+  sosmed: "Sosmed",
+};
+
 function renderVocabCategories() {
-  const cats = ["Semua", ...new Set(VOCAB_DATA.map((v) => v.cat))];
+  const toneFiltered = VOCAB_DATA.filter((v) => state.vocabTone === "all" || v.tone === state.vocabTone);
+  const cats = ["Semua", ...new Set(toneFiltered.map((v) => v.cat))];
+  if (!cats.includes(state.vocabCategory)) {
+    state.vocabCategory = "Semua";
+  }
+
   const container = document.getElementById("vocabCategories");
   container.innerHTML = "";
 
@@ -337,33 +378,43 @@ function renderVocabGrid() {
   const q = state.vocabSearch.trim().toLowerCase();
 
   const filtered = VOCAB_DATA.filter((v) => {
+    const matchTone = state.vocabTone === "all" || v.tone === state.vocabTone;
     const matchCat = state.vocabCategory === "Semua" || v.cat === state.vocabCategory;
     const matchSearch =
       !q ||
       v.jp.toLowerCase().includes(q) ||
       v.romaji.toLowerCase().includes(q) ||
-      v.idText.toLowerCase().includes(q);
-    return matchCat && matchSearch;
+      v.idText.toLowerCase().includes(q) ||
+      v.note.toLowerCase().includes(q);
+    return matchTone && matchCat && matchSearch;
   });
 
+  grid.innerHTML = "";
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="empty-state">Tidak ada kosakata yang cocok dengan pencarian "${state.vocabSearch}".</div>`;
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = `Tidak ada kosakata yang cocok dengan pencarian "${state.vocabSearch}".`;
+    grid.appendChild(empty);
     return;
   }
 
-  grid.innerHTML = "";
   filtered.forEach((item) => {
     const isKnown = state.mastered.has(item.id);
+    const toneLabel = TONE_LABELS[item.tone] || "Umum";
     const card = document.createElement("article");
     card.className = "vocab-card";
     card.innerHTML = `
       <div class="vocab-top">
-        <span class="vocab-cat">${item.cat}</span>
+        <div class="vocab-badges">
+          <span class="vocab-cat">${item.cat}</span>
+          <span class="tone-badge tone-${item.tone}">${toneLabel}</span>
+        </div>
         <button class="speak-btn" type="button" aria-label="Putar suara ${item.romaji}">🔊</button>
       </div>
       <div class="vocab-jp">${item.jp}</div>
       <div class="vocab-romaji">${item.romaji}</div>
       <div class="vocab-meaning">${item.idText}</div>
+      <p class="vocab-note">${item.note}</p>
       <div class="vocab-actions">
         <button class="btn-outline ${isKnown ? "is-mastered" : ""}" type="button">
           ${isKnown ? "✓ Hafal" : "Tandai Hafal"}
@@ -405,10 +456,19 @@ function buildFlashcardDeck(deckName, shuffle = false) {
       meaning: `Contoh: ${k.ex} — ${k.exId}`,
       note: k.tip,
     }));
+  } else if (deckName === "casual") {
+    items = VOCAB_DATA.filter((v) => v.tone === "kasual" || v.tone === "sosmed").map((v) => ({
+      id: v.id,
+      tag: `${v.cat} • ${TONE_LABELS[v.tone]}`,
+      front: v.jp,
+      romaji: v.romaji,
+      meaning: v.idText,
+      note: v.note,
+    }));
   } else {
     items = VOCAB_DATA.map((v) => ({
       id: v.id,
-      tag: v.cat,
+      tag: `${v.cat} • ${TONE_LABELS[v.tone]}`,
       front: v.jp,
       romaji: v.romaji,
       meaning: v.idText,
@@ -461,12 +521,19 @@ function startQuiz(mode) {
       };
     });
   } else {
-    const pool = shuffleArray(VOCAB_DATA).slice(0, 10);
+    const source =
+      mode === "casual"
+        ? VOCAB_DATA.filter((v) => v.tone === "kasual" || v.tone === "sosmed")
+        : VOCAB_DATA;
+    const pool = shuffleArray(source).slice(0, 10);
     state.quiz.questions = pool.map((target) => {
-      const distractors = shuffleArray(VOCAB_DATA.filter((v) => v.id !== target.id)).slice(0, 3);
+      const distractors = shuffleArray(source.filter((v) => v.id !== target.id)).slice(0, 3);
       const options = shuffleArray([target.idText, ...distractors.map((d) => d.idText)]);
       return {
-        promptLabel: "Apa arti kosakata / frasa berikut?",
+        promptLabel:
+          mode === "casual"
+            ? "Apa arti bahasa gaul / kasual berikut?"
+            : "Apa arti kosakata / frasa berikut?",
         question: target.jp,
         answer: target.idText,
         options,
@@ -750,7 +817,17 @@ function initEvents() {
     renderKanaDetail();
   });
 
-  // Vocab search
+  // Vocab tone filter & search
+  document.querySelectorAll("[data-tone]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-tone]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.vocabTone = btn.dataset.tone;
+      renderVocabCategories();
+      renderVocabGrid();
+    });
+  });
+
   document.getElementById("vocabSearch").addEventListener("input", (e) => {
     state.vocabSearch = e.target.value;
     renderVocabGrid();
