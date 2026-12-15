@@ -1,5 +1,5 @@
-// Bank frasa obrolan natural Indonesia <-> Jepang (non-baku, sehari-hari)
-// serta helper naturalisasi gaya bahasa Santai (teman/chat) vs Sopan Wajar.
+// Bank frasa & kata harian natural Indonesia <-> Jepang (non-baku, sehari-hari)
+// serta konversi timbal-balik gaya Santai (obrolan teman) vs Sopan Wajar.
 
 export const NATURAL_PHRASES = [
   {
@@ -224,6 +224,43 @@ export const NATURAL_PHRASES = [
   },
 ];
 
+// Kamus kata & ungkapan harian instan agar kata tunggal tidak pernah gagal / salah terjemah
+export const COMMON_WORDS_DICT = [
+  { id: ["selamat pagi", "pagi"], ja: ["おはよう", "おはようございます"], idOut: ["Pagi!", "Selamat pagi"], jaC: "おはよう！", jaCR: "Ohayō!", jaP: "おはようございます。", jaPR: "Ohayō gozaimasu.", note: "Ke teman cukup 「おはよう」, ke guru/atasan tambah 「ございます」." },
+  { id: ["halo", "hai", "selamat siang"], ja: ["こんにちは", "もしもし"], idOut: ["Halo / Hai!", "Halo, selamat siang"], jaC: "やあ！ / こんにちは", jaCR: "Yaa! / Konnichiwa", jaP: "こんにちは。", jaPR: "Konnichiwa.", note: "「こんにちは」 dipakai siang hari; di telepon pakai 「もしもし」 (Moshi moshi)." },
+  { id: ["selamat malam", "malam"], ja: ["こんばんは"], idOut: ["Malam!", "Selamat malam"], jaC: "こんばんは！", jaCR: "Konbanwa!", jaP: "こんばんは。", jaPR: "Konbanwa.", note: "Sapaan saat bertemu di malam hari. Jika mau tidur ucapkan 「おやすみ」." },
+  { id: ["selamat tidur", "tidur dulu ya"], ja: ["おやすみ", "おやすみなさい"], idOut: ["Met tidur!", "Selamat tidur / istirahat"], jaC: "おやすみ〜", jaCR: "Oyasumi~", jaP: "おやすみなさい。", jaPR: "Oyasuminasai.", note: "Ke teman/keluarga cukup 「おやすみ」." },
+  { id: ["terima kasih", "makasih", "makasih banyak", "mksh"], ja: ["ありがとう", "ありがとうございます"], idOut: ["Makasih ya!", "Terima kasih banyak"], jaC: "ありがとう！", jaCR: "Arigatō!", jaP: "ありがとうございます。", jaPR: "Arigatō gozaimasu.", note: "Untuk teman sebaya cukup 「ありがとう」, tidak perlu pakai 「ございます」." },
+  { id: ["maaf", "maap", "sorry", "sori", "minta maaf"], ja: ["ごめん", "ごめんなさい", "すみません"], idOut: ["Maaf ya!", "Mohon maaf / Permisi"], jaC: "ごめんね！", jaCR: "Gomen ne!", jaP: "すみません。", jaPR: "Sumimasen.", note: "「ごめん」 untuk teman dekat; 「すみません」 lebih sopan dan serbaguna." },
+  { id: ["permisi", "numpang lewat"], ja: ["すみません", "失礼します"], idOut: ["Permisi ya", "Permisi / Mohon maaf"], jaC: "ちょっとごめんね", jaCR: "Chotto gomen ne", jaP: "すみません。", jaPR: "Sumimasen.", note: "「すみません」 dipakai saat memanggil staf atau melewati keramaian." },
+  { id: ["sampai jumpa", "dadah", "bye", "duluan ya"], ja: ["じゃあね", "またね", "さようなら"], idOut: ["Dadah / Sampai ketemu lagi!", "Sampai jumpa"], jaC: "じゃあね！ / またね！", jaCR: "Jaa ne! / Mata ne!", jaP: "またお会いしましょう。", jaPR: "Mata oai shimashō.", note: "Orang Jepang jarang bilang 「さようなら」 ke teman karena terkesan berpisah lama." },
+  { id: ["iya", "ya", "oke", "ok", "siap"], ja: ["うん", "はい", "りょうかい"], idOut: ["Iya / Oke!", "Ya, baik"], jaC: "うん、いいよ！", jaCR: "Un, ii yo!", jaP: "はい、わかりました。", jaPR: "Hai, wakarimashita.", note: "「うん」 (un) adalah 'iya' santai ke teman; 「はい」 untuk situasi sopan." },
+  { id: ["tidak", "nggak", "gak", "ga", "enggak", "bukan"], ja: ["ううん", "いいえ", "ちがう"], idOut: ["Nggak kok", "Tidak / Bukan"], jaC: "ううん / 違うよ", jaCR: "Uun / Chigau yo", jaP: "いいえ、違います。", jaPR: "Iie, chigaimasu.", note: "「ううん」 (uun, intonasi turun) berarti 'nggak' dalam obrolan santai." },
+  { id: ["makan", "makan nasi"], ja: ["食べる", "食べます", "ごはんを食べる"], idOut: ["Makan", "Makan"], jaC: "食べる", jaCR: "Taberu", jaP: "食べます", jaPR: "Tabemasu", note: "Bentuk kamus/santai 「食べる」, bentuk sopan 「食べます」." },
+  { id: ["aku mau makan", "mau makan", "pengen makan", "aku mau makan nasi"], ja: ["食べたい", "ご飯が食べたい", "食べたいです"], idOut: ["Aku pengen makan nih", "Saya ingin makan"], jaC: "ごはん食べたいな", jaCR: "Gohan tabetai na", jaP: "ご飯を食べたいです。", jaPR: "Gohan o tabetai desu.", note: "Menambahkan 「な」 di akhir terdengar natural seperti bergumam ke teman." },
+  { id: ["minum"], ja: ["飲む", "飲みます"], idOut: ["Minum", "Minum"], jaC: "飲む", jaCR: "Nomu", jaP: "飲みます", jaPR: "Nomimasu", note: "Misalnya minum air: 「水を飲む」 (Mizu o nomu)." },
+  { id: ["tidur"], ja: ["寝る", "寝ます"], idOut: ["Tidur", "Tidur"], jaC: "寝る", jaCR: "Neru", jaP: "寝ます", jaPR: "Nemasu", note: "Misalnya 'aku tidur dulu ya': 「もう寝るね」 (Mō neru ne)." },
+  { id: ["pergi", "berangkat"], ja: ["行く", "行きます"], idOut: ["Pergi", "Pergi / Berangkat"], jaC: "行く", jaCR: "Iku", jaP: "行きます", jaPR: "Ikimasu", note: "Jika pamit berangkat dari rumah: 「いってきます！」 (Ittekimasu!)." },
+  { id: ["pulang", "balik"], ja: ["帰る", "帰ります"], idOut: ["Pulang", "Pulang"], jaC: "帰る", jaCR: "Kaeru", jaP: "帰ります", jaPR: "Kaerimasu", note: "Sampai di rumah ucapkan 「ただいま！」 (Tadaima!)." },
+  { id: ["belajar"], ja: ["勉強する", "勉強します"], idOut: ["Belajar", "Belajar"], jaC: "勉強する", jaCR: "Benkyō suru", jaP: "勉強します", jaPR: "Benkyō shimasu", note: "Misal: 「日本語を勉強してる」 (Lagi belajar bahasa Jepang)." },
+  { id: ["kerja", "bekerja"], ja: ["働く", "働きます", "仕事する"], idOut: ["Kerja", "Bekerja"], jaC: "働く / 仕事する", jaCR: "Hataraku / Shigoto suru", jaP: "働きます / 仕事します", jaPR: "Hatarakimasu / Shigoto shimasu", note: "「仕事」(shigoto) berarti pekerjaan." },
+  { id: ["enak", "lezat"], ja: ["うまい", "おいしい", "美味しい"], idOut: ["Enak banget!", "Enak / Lezat"], jaC: "うまい！ / おいしい！", jaCR: "Umai! / Oishii!", jaP: "美味しいです。", jaPR: "Oishii desu.", note: "「うまい」 banyak dipakai cowok/obrolan kasual; 「おいしい」 netral & ramah." },
+  { id: ["lapar", "laper"], ja: ["おなかすいた", "お腹が空いた"], idOut: ["Laper nih", "Saya lapar"], jaC: "おなかすいた〜", jaCR: "Onaka suita~", jaP: "お腹が空きました。", jaPR: "Onaka ga sukimashita.", note: "Kalau lapar banget: 「おなかペコペコ」 (Onaka pekopeko)." },
+  { id: ["haus"], ja: ["のど渇いた", "喉が渇いた"], idOut: ["Haus nih", "Saya haus"], jaC: "のど渇いた！", jaCR: "Nodo kawaita!", jaP: "喉が渇きました。", jaPR: "Nodo ga kawakimashita.", note: "Secara harfiah berarti 'tenggorokan kering'." },
+  { id: ["capek", "lelah", "cape"], ja: ["疲れた", "疲れました"], idOut: ["Capek banget", "Saya merasa lelah"], jaC: "疲れた〜", jaCR: "Tsukareta~", jaP: "疲れました。", jaPR: "Tsukaremashita.", note: "Selalu memakai bentuk lampau 「疲れた」 (tsukareta) saat menyatakan sedang capek." },
+  { id: ["ngantuk", "mengantuk"], ja: ["ねむい", "眠い"], idOut: ["Ngantuk banget", "Saya mengantuk"], jaC: "ねむい…", jaCR: "Nemui...", jaP: "眠いです。", jaPR: "Nemui desu.", note: "Kata sifat-i, tinggal tambah 「です」 untuk sopan." },
+  { id: ["suka", "senang"], ja: ["好き", "好きです", "うれしい"], idOut: ["Suka banget", "Saya suka"], jaC: "好きだよ！", jaCR: "Suki da yo!", jaP: "好きです。", jaPR: "Suki desu.", note: "「大好き」(daisuki) = suka banget." },
+  { id: ["mengerti", "paham", "ngerti", "paham banget"], ja: ["わかった", "わかる", "わかりました"], idOut: ["Ngerti / Paham!", "Saya mengerti"], jaC: "わかった！ / わかる！", jaCR: "Wakatta! / Wakaru!", jaP: "わかりました。", jaPR: "Wakarimashita.", note: "Kalau relate sama cerita teman: 「めっちゃわかる！」 (Metcha wakaru!)." },
+  { id: ["tidak tahu", "nggak tahu", "gatau", "entahlah"], ja: ["知らない", "わからない", "わかりません"], idOut: ["Nggak tahu deh", "Saya kurang tahu"], jaC: "わかんない / 知らない", jaCR: "Wakannai / Shiranai", jaP: "わかりません。", jaPR: "Wakarimasen.", note: "「わからない」 lebih halus ('kurang paham') daripada 「知らない」 ('nggak peduli/gak tau')." },
+  { id: ["tolong", "bantu", "minta tolong"], ja: ["お願い", "お願いします", "手伝って"], idOut: ["Tolong dong", "Mohon bantuannya"], jaC: "お願い！ / 助けて！", jaCR: "Onegai! / Tasukete!", jaP: "お願いします。", jaPR: "Onegaishimasu.", note: "「助けて」(tasukete) dipakai saat butuh bantuan darurat." },
+  { id: ["rumah"], ja: ["家", "うち"], idOut: ["Rumah", "Rumah"], jaC: "うち / 家 (いえ)", jaCR: "Uchi / Ie", jaP: "家 (いえ / お宅)", jaPR: "Ie / Otaku", note: "「うち」 lebih sering dipakai saat menyebut rumah sendiri dengan hangat." },
+  { id: ["teman", "sahabat"], ja: ["友達", "ともだち"], idOut: ["Teman", "Teman"], jaC: "友達 (ともだち)", jaCR: "Tomodachi", jaP: "ご友人 / 友達", jaPR: "Goyūjin / Tomodachi", note: "「ダチ」(dachi) dipakai di bahasa gaul anak muda." },
+  { id: ["uang", "duit"], ja: ["お金", "おかね"], idOut: ["Duit / Uang", "Uang"], jaC: "お金 (おかね)", jaCR: "Okane", jaP: "お金 (おかね)", jaPR: "Okane", note: "Selalu memakai awalan 「お」 (o-kane) dalam percakapan normal." },
+  { id: ["aku cinta kamu", "cinta kamu", "sayang kamu"], ja: ["好きだよ", "大好き", "愛してる"], idOut: ["Aku sayang banget sama kamu", "Saya mencintaimu"], jaC: "大好きだよ！", jaCR: "Daisuki da yo!", jaP: "愛しています。", jaPR: "Aishite imasu.", note: "Orang Jepang lebih sering bilang 「大好き」(suka banget) daripada 「愛してる」 yang terasa sangat dramatis." },
+  { id: ["apa kabar", "gimana kabarnya"], ja: ["元気？", "お元気ですか？"], idOut: ["Gimana kabarnya?", "Apa kabar?"], jaC: "元気にしてる？", jaCR: "Genki ni shiteru?", jaP: "お元気ですか？", jaPR: "Ogenki desu ka?", note: "Jika lama tidak ketemu: 「久しぶり！」 (Hisashiburi! = Lama nggak ketemu!)." },
+  { id: ["semangat", "ayo semangat"], ja: ["がんばって", "ファイト"], idOut: ["Semangat ya!", "Semangat!"], jaC: "がんばってね！", jaCR: "Ganbatte ne!", jaP: "頑張ってください！", jaPR: "Ganbatte kudasai!", note: "Untuk diri sendiri bilang 「がんばろう！」 (Ganbarō!)." },
+];
+
 function normalizeKey(str) {
   return String(str || "")
     .toLowerCase()
@@ -235,7 +272,7 @@ function normalizeKey(str) {
 const ID_SHORTCUTS = [
   [/\b(gw|gue|w)\b/gi, "aku"],
   [/\b(lu|lo|elu)\b/gi, "kamu"],
-  [/\b(ga|gak|gk|ngga|nggak|kagak)\b/gi, "tidak"],
+  [/\b(ga|gak|gk|ngga|nggak|kagak|enggak)\b/gi, "tidak"],
   [/\b(udh|udah|sdh)\b/gi, "sudah"],
   [/\b(blm|blom)\b/gi, "belum"],
   [/\b(lg)\b/gi, "sedang"],
@@ -270,7 +307,6 @@ export function preprocessIndonesianForApi(text) {
   ID_SHORTCUTS.forEach(([regex, replacement]) => {
     out = out.replace(regex, replacement);
   });
-  // Hapus partikel obrolan ujung seperti "nih", "sih", "dong", "deh", "kok" agar mesin terjemahan tidak bingung
   out = out
     .replace(/\b(nih|sih|dong|deh|kok|lho|yah)\b/gi, "")
     .replace(/\b(sedang)\s+sedang\b/gi, "sedang")
@@ -297,61 +333,175 @@ export function findCuratedTranslation(input, direction) {
         category: item.cat,
         note: item.note,
         casual: isIdToJa ? item.jaCasual : item.idCasual,
-        casualSub: isIdToJa ? item.jaCasualRomaji : "Gaya ngobrol akrab / chat sehari-hari",
+        casualSub: isIdToJa ? `Romaji: ${item.jaCasualRomaji}` : "Gaya ngobrol akrab / chat sehari-hari",
         polite: isIdToJa ? item.jaPolite : item.idPolite,
-        politeSub: isIdToJa ? item.jaPoliteRomaji : "Gaya sopan wajar (bukan kaku)",
+        politeSub: isIdToJa ? `Romaji: ${item.jaPoliteRomaji}` : "Gaya sopan wajar (bukan kaku)",
       };
     }
   }
+
+  for (const w of COMMON_WORDS_DICT) {
+    const candidates = (isIdToJa ? w.id : w.ja).map(normalizeKey);
+    if (candidates.includes(key) || (isIdToJa && candidates.includes(normalizedPre))) {
+      return {
+        matchedCurated: true,
+        category: "Kata Harian",
+        note: w.note,
+        casual: isIdToJa ? w.jaC : w.idOut[0],
+        casualSub: isIdToJa ? `Romaji: ${w.jaCR}` : "Gaya ngobrol akrab / santai",
+        polite: isIdToJa ? w.jaP : w.idOut[1],
+        politeSub: isIdToJa ? `Romaji: ${w.jaPR}` : "Gaya sopan wajar (bukan kaku)",
+      };
+    }
+  }
+
   return null;
 }
 
-export function naturalizeJapaneseOutput(rawJa, rawRomaji = "") {
-  let base = String(rawJa || "").trim();
-  // Hapus kata ganti kaku yang jarang diucapkan penutur asli Jepang di awal kalimat
-  let polite = base
+const PLAIN_VERB_TO_POLITE = [
+  [/する([。.]?)$/u, "します$1"],
+  [/くる([。.]?)$/u, "きます$1"],
+  [/来る([。.]?)$/u, "来ます$1"],
+  [/食べる([。.]?)$/u, "食べます$1"],
+  [/寝る([。.]?)$/u, "寝ます$1"],
+  [/見る([。.]?)$/u, "見ます$1"],
+  [/起きる([。.]?)$/u, "起きます$1"],
+  [/いる([。.]?)$/u, "います$1"],
+  [/ある([。.]?)$/u, "あります$1"],
+  [/行く([。.]?)$/u, "行きます$1"],
+  [/飲む([。.]?)$/u, "飲みます$1"],
+  [/読む([。.]?)$/u, "読みます$1"],
+  [/書く([。.]?)$/u, "書きます$1"],
+  [/聞く([。.]?)$/u, "聞きます$1"],
+  [/話す([。.]?)$/u, "話します$1"],
+  [/買う([。.]?)$/u, "買います$1"],
+  [/待つ([。.]?)$/u, "待ちます$1"],
+  [/遊ぶ([。.]?)$/u, "遊びます$1"],
+  [/働く([。.]?)$/u, "働きます$1"],
+  [/帰る([。.]?)$/u, "帰ります$1"],
+  [/わかる([。.]?)$/u, "わかります$1"],
+  [/分かる([。.]?)$/u, "分かります$1"],
+  [/う([。.]?)$/u, "います$1"],
+  [/く([。.]?)$/u, "きます$1"],
+  [/ぐ([。.]?)$/u, "ぎます$1"],
+  [/す([。.]?)$/u, "します$1"],
+  [/つ([。.]?)$/u, "ちます$1"],
+  [/ぬ([。.]?)$/u, "にます$1"],
+  [/ぶ([。.]?)$/u, "びます$1"],
+  [/む([。.]?)$/u, "みます$1"],
+];
+
+export function naturalizeJapaneseOutput(rawJa, casualRomaji = "", politeRomaji = "") {
+  const cleaned = String(rawJa || "")
+    .trim()
     .replace(/^(私は|わたしは|私は、|わたしは、|あなたは|貴方は|あなたは、|貴方は、)\s*/u, "")
     .replace(/あなた(の|に|を|が)/gu, "")
-    .trim();
-  if (!polite) polite = base;
+    .trim() || String(rawJa || "").trim();
 
-  let casual = polite
-    .replace(/ありがとうございます[。!]?/gu, "ありがとう！")
-    .replace(/ありがとうございました[。!]?/gu, "ありがとう！")
-    .replace(/すみませんが[、,]?\s*/gu, "ごめん、")
-    .replace(/すみません/gu, "ごめん")
-    .replace(/ていますか([？?]?)$/u, "てる？")
-    .replace(/ています([。.]?)$/u, "てるよ")
-    .replace(/ていません([。.]?)$/u, "てないよ")
-    .replace(/ていました([。.]?)$/u, "てたよ")
-    .replace(/ませんか([？?]?)$/u, "ない？")
-    .replace(/ましょう([。.]?)$/u, "よう！")
-    .replace(/でした([。.]?)$/u, "だったよ")
-    .replace(/ですか([？?]?)$/u, "なの？")
-    .replace(/です([。.]?)$/u, "だよ")
-    .replace(/ました([。.]?)$/u, "たよ")
-    .replace(/ません([。.]?)$/u, "ないよ")
-    .replace(/ます([。.]?)$/u, "るよ")
-    .replace(/([いしちきみにりびぎ])ます([？?])/gu, "$1る$2");
+  const isAlreadyPolite =
+    /(ます|です|ました|ません|でした|ですか|でしょうか|ございます|ください)([。！!？?]*)$/u.test(cleaned);
 
-  // Rapikan partikel akhir ganda atau titik kaku
-  casual = casual.replace(/。。+/g, "。").trim();
+  let casual = cleaned;
+  let polite = cleaned;
+
+  if (isAlreadyPolite) {
+    // Sopan -> buat versi Santai yang kontras
+    casual = cleaned
+      .replace(/ありがとうございます[。！!]?/gu, "ありがとう！")
+      .replace(/ありがとうございました[。！!]?/gu, "ありがとう！")
+      .replace(/すみませんが[、,]?\s*/gu, "ごめん、")
+      .replace(/すみません/gu, "ごめん")
+      .replace(/ていますか([？?]*)$/u, "てる？")
+      .replace(/ています([。.]*)$/u, "てるよ")
+      .replace(/ていません([。.]*)$/u, "てないよ")
+      .replace(/ていました([。.]*)$/u, "てたよ")
+      .replace(/ませんか([？?]*)$/u, "ない？")
+      .replace(/ましょう([。！!]*)$/u, "よう！")
+      .replace(/たいです([。！!]*)$/u, "たい！")
+      .replace(/でした([。.]*)$/u, "だったよ")
+      .replace(/ですか([？?]*)$/u, "なの？")
+      .replace(/です([。.]*)$/u, "だよ")
+      .replace(/ました([。.]*)$/u, "たよ")
+      .replace(/ません([。.]*)$/u, "ないよ")
+      .replace(/ます([。.]*)$/u, "るよ")
+      .replace(/([いしちきみにりびぎ])ます([？?])/gu, "$1る$2")
+      .replace(/。。+/g, "。")
+      .trim();
+  } else {
+    // Santai/Kamus -> buat versi Sopan Wajar yang kontras
+    if (/てる([？?])$/u.test(cleaned)) {
+      polite = cleaned.replace(/てる([？?])$/u, "ていますか？");
+    } else if (/ている([？?])$/u.test(cleaned)) {
+      polite = cleaned.replace(/ている([？?])$/u, "ていますか？");
+    } else if (/てる(よ)?([。！!]?)$/u.test(cleaned)) {
+      polite = cleaned.replace(/てる(よ)?([。！!]?)$/u, "ています。");
+    } else if (/ている(よ)?([。！!]?)$/u.test(cleaned)) {
+      polite = cleaned.replace(/ている(よ)?([。！!]?)$/u, "ています。");
+    } else if (/ない([？?])$/u.test(cleaned)) {
+      polite = cleaned.replace(/ない([？?])$/u, "ませんか？");
+    } else if (/(たい|ない|いい|おいしい|美味しい|すごい|寒い|暑い|眠い|ねむい|高い|安い)(よ|な|ね)?([。！!]?)$/u.test(cleaned)) {
+      polite = cleaned.replace(/(よ|な|ね)?([。！!]?)$/u, "です。");
+    } else if (/だよ([。！!]?)$/u.test(cleaned)) {
+      polite = cleaned.replace(/だよ([。！!]?)$/u, "です。");
+    } else if (/だ([。！!]?)$/u.test(cleaned)) {
+      polite = cleaned.replace(/だ([。！!]?)$/u, "です。");
+    } else if (/よう([よ!！。]?)$/u.test(cleaned)) {
+      polite = cleaned.replace(/よう([よ!！。]?)$/u, "ましょう。");
+    } else if (/([？?])$/u.test(cleaned)) {
+      polite = cleaned.replace(/([？?])$/u, "ですか？");
+    } else {
+      let matchedVerb = false;
+      for (const [pat, rep] of PLAIN_VERB_TO_POLITE) {
+        if (pat.test(cleaned)) {
+          polite = cleaned.replace(pat, rep);
+          matchedVerb = true;
+          break;
+        }
+      }
+      if (!matchedVerb) {
+        polite = cleaned.replace(/[。！!]*$/u, "") + "です。";
+      }
+    }
+  }
+
+  // Pastikan gaya santai dan sopan tidak identik
+  if (casual === polite) {
+    if (/(ます|です)[。.]?$/u.test(polite)) {
+      casual = polite.replace(/(ます|です)[。.]?$/u, "") + "！";
+    } else {
+      polite = polite.replace(/[。！!]*$/u, "") + "です。";
+    }
+  }
 
   return {
     casual,
-    casualSub: rawRomaji ? `${rawRomaji} (disesuaikan ke gaya santai)` : "Gaya ngobrol santai sehari-hari (タメ口)",
+    casualSub: casualRomaji ? `Romaji: ${casualRomaji}` : "Gaya ngobrol santai sehari-hari (タメ口)",
     polite,
-    politeSub: rawRomaji || "Gaya sopan wajar (丁寧語, tanpa 'anata/watashi' kaku)",
+    politeSub: politeRomaji ? `Romaji: ${politeRomaji}` : "Gaya sopan wajar (丁寧語, tanpa 'anata/watashi' kaku)",
   };
 }
 
-export function naturalizeIndonesianOutput(rawId) {
-  const polite = String(rawId || "")
+export function naturalizeIndonesianOutput(rawId, inputRomaji = "") {
+  const clean = String(rawId || "")
     .trim()
     .replace(/\bAnda\b/g, "Kamu")
     .replace(/\banda\b/g, "kamu");
 
-  const casual = polite
+  const polite = clean
+    .replace(/\bAku\b/g, "Saya")
+    .replace(/\baku\b/g, "saya")
+    .replace(/\bNggak\b/g, "Tidak")
+    .replace(/\bnggak\b/g, "tidak")
+    .replace(/\bUdah\b/g, "Sudah")
+    .replace(/\budah\b/g, "sudah")
+    .replace(/\bLagi\b/g, "Sedang")
+    .replace(/\blagi\b/g, "sedang")
+    .replace(/\bpengen\b/gi, "ingin")
+    .replace(/\bMakasih\b/g, "Terima kasih")
+    .replace(/\bmakasih\b/g, "terima kasih")
+    .replace(/\bbanget\b/gi, "sekali");
+
+  let casual = clean
     .replace(/\bSaya\b/g, "Aku")
     .replace(/\bsaya\b/g, "aku")
     .replace(/\bmaukah kamu\b/gi, "mau nggak")
@@ -373,9 +523,13 @@ export function naturalizeIndonesianOutput(rawId) {
     .replace(/\bsekali\b/g, "banget")
     .replace(/\bingin\b/g, "pengen");
 
+  if (casual === polite && casual) {
+    casual = casual.endsWith("?") || casual.endsWith("!") ? casual : `${casual} nih`;
+  }
+
   return {
     casual,
-    casualSub: "Gaya ngobrol natural orang Indonesia sehari-hari",
+    casualSub: inputRomaji ? `Bacaan input: ${inputRomaji}` : "Gaya ngobrol natural orang Indonesia sehari-hari",
     polite,
     politeSub: "Gaya sopan wajar (tidak terlalu kaku)",
   };

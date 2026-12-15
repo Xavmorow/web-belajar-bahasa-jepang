@@ -1,6 +1,7 @@
 import { GRAMMAR_DATA, GRAMMAR_TIPS } from "./grammar-data.js";
 import { KANJI_DATA, KANJI_TIPS } from "./kanji-data.js";
 import { JLPT_EXAMS } from "./jlpt-data.js";
+import * as wanakana from "wanakana";
 import {
   NATURAL_PHRASES,
   findCuratedTranslation,
@@ -1707,23 +1708,41 @@ async function copyTranslateResult(text, btn) {
   }
 }
 
-async function translateFallbackDirect(text, direction) {
-  const isIdToJa = direction === "id-ja";
-  const queryText = isIdToJa ? preprocessIndonesianForApi(text) : text;
-  const langPair = isIdToJa ? "id|ja" : "ja|id";
-  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(queryText)}&langpair=${langPair}`;
+async function queryMyMemoryClient(text, pair) {
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${pair}&mt=1&de=kanago.app@gmail.com`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Status ${res.status}`);
   const data = await res.json();
-  const translated = String(data?.responseData?.translatedText || "").trim();
+  const mt = Array.isArray(data?.matches)
+    ? data.matches.find((m) => m?.["created-by"] === "MT!" && m?.translation)
+    : null;
+  return String(mt?.translation || data?.responseData?.translatedText || "").trim();
+}
+
+async function translateFallbackDirect(text, direction) {
+  const isIdToJa = direction === "id-ja";
+  const queryText = isIdToJa ? preprocessIndonesianForApi(text) : text;
+  let translated = await queryMyMemoryClient(queryText, isIdToJa ? "id|ja" : "ja|id");
+  if (!translated || translated.toLowerCase().includes("googleが")) {
+    const en = await queryMyMemoryClient(queryText, isIdToJa ? "id|en" : "ja|en");
+    if (en) translated = await queryMyMemoryClient(en, isIdToJa ? "en|ja" : "en|id");
+  }
   if (!translated) throw new Error("Hasil terjemahan kosong");
-  const variants = isIdToJa
-    ? naturalizeJapaneseOutput(translated)
-    : naturalizeIndonesianOutput(translated);
+
+  if (isIdToJa) {
+    const prelim = naturalizeJapaneseOutput(translated);
+    const cR = wanakana.isKana(prelim.casual) ? wanakana.toRomaji(prelim.casual) : "";
+    const pR = wanakana.isKana(prelim.polite) ? wanakana.toRomaji(prelim.polite) : "";
+    return {
+      ...naturalizeJapaneseOutput(translated, cR, pR),
+      note: "Otomatis disaring agar tidak memakai 'watashi/anata' berlebihan seperti buku teks kaku.",
+    };
+  }
+  const inR = wanakana.isKana(text) ? wanakana.toRomaji(text) : "";
   return {
-    ...variants,
-    note: isIdToJa
-      ? "Otomatis disaring agar tidak memakai 'watashi/anata' berlebihan seperti buku teks kaku."
+    ...naturalizeIndonesianOutput(translated, inR),
+    note: inR
+      ? `Cara baca input: ${inR} • Disesuaikan ke gaya percakapan Indonesia yang wajar.`
       : "Disesuaikan ke gaya percakapan Indonesia sehari-hari yang wajar.",
   };
 }
