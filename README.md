@@ -6,8 +6,9 @@ Aplikasi web simpel dan interaktif untuk belajar dasar bahasa Jepang dengan tamp
 - **Huruf Kana (`ひらがな` & `カタカナ`)**: Tabel 46 huruf dasar, audio pelafalan Jepang (`Web Speech API` `ja-JP`), contoh kata, dan opsi **Sembunyikan Romaji**.
 - **Tips Menghafal**: 5 strategi cepat menghafal, perbandingan pasangan huruf mirip (`シ vs ツ`, `ソ vs ン`, `わ vs れ vs ね`, dll.), dan kamus mnemonik visual untuk semua 46 huruf.
 - **Kosakata Dasar**: Kosakata pemula per kategori dengan pencarian, audio, dan penanda hafal.
-- **Flashcard 3D**: Kartu bolak-balik interaktif dengan fitur acak dan progres hafalan.
-- **Kuis Kilat**: 10 soal pilihan ganda dengan skor langsung & penyimpanan skor terbaik.
+- **Bunpō Chūkyū & Grammar**: 34 pola tata bahasa dari level Dasar (`Shokyū N5–N4`) hingga Menengah (`Chūkyū 中級 N3–N2`), lengkap dengan rumus sambungan (`接続`), penjelasan nuansa, contoh kalimat + audio, filter level/kategori, dan pencarian.
+- **Flashcard 3D**: Kartu bolak-balik interaktif (termasuk deck Grammar Dasar & Bunpō Chūkyū) dengan fitur acak dan progres hafalan.
+- **Kuis Kilat**: 10 soal pilihan ganda (Kana, Kosakata, Kasual/Sosmed, Grammar Dasar, dan Bunpō Chūkyū) dengan skor langsung & penyimpanan skor terbaik.
 
 ## Menjalankan Secara Lokal
 

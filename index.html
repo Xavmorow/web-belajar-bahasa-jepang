@@ -46,9 +46,9 @@
     <section class="hero-card">
       <div class="hero-copy">
         <span class="badge-jp">こんにちは • Selamat Belajar</span>
-        <h1>Kuasai Hiragana, Katakana, &amp; Kosakata Dasar dengan Santai</h1>
+        <h1>Kuasai Kana, Kosakata, &amp; Bunpō Chūkyū dengan Santai</h1>
         <p>
-          Klik huruf untuk mendengar pelafalan Jepang, latih ingatan dengan kartu flashcard, dan uji kemampuanmu lewat kuis kilat.
+          Klik huruf untuk mendengar pelafalan Jepang, pelajari grammar dasar hingga bunpō chūkyū (N3–N2), latih lewat flashcard, dan uji kemampuanmu di kuis kilat.
         </p>
       </div>
       <div class="hero-visual" aria-hidden="true">
@@ -68,6 +68,9 @@
       </button>
       <button class="tab-btn" data-tab="vocab" type="button">
         <span class="tab-jp">語</span> Kosakata
+      </button>
+      <button class="tab-btn" data-tab="grammar" type="button">
+        <span class="tab-jp">文</span> Bunpō &amp; Grammar
       </button>
       <button class="tab-btn" data-tab="flashcard" type="button">
         <span class="tab-jp">札</span> Flashcard
@@ -143,6 +146,33 @@
       <div id="vocabGrid" class="vocab-grid"></div>
     </section>
 
+    <!-- PANEL 2B: BUNPO CHUKYU & GRAMMAR -->
+    <section id="panel-grammar" class="panel">
+      <div class="panel-toolbar grammar-toolbar">
+        <div class="segmented" role="group" aria-label="Pilih level bunpō">
+          <button class="seg-btn active" data-grammar-level="all" type="button">Semua Level</button>
+          <button class="seg-btn" data-grammar-level="shokyu" type="button">Dasar (Shokyū N5–N4)</button>
+          <button class="seg-btn" data-grammar-level="chukyu" type="button">Chūkyū (中級 N3–N2)</button>
+        </div>
+        <div class="search-box">
+          <input id="grammarSearch" type="search" placeholder="Cari pola bunpō / arti / sambungan..." aria-label="Cari pola bunpō dan grammar" />
+        </div>
+      </div>
+
+      <div class="grammar-cats-row">
+        <div class="category-pills" id="grammarCategories"></div>
+        <button id="toggleGrammarTipsBtn" class="speak-btn" type="button" aria-expanded="false">
+          💡 Panduan Bunpō
+        </button>
+      </div>
+
+      <div id="grammarTipsPanel" class="grammar-tips-panel hidden">
+        <div id="grammarTipsGrid" class="tips-strategy-grid"></div>
+      </div>
+
+      <div id="grammarGrid" class="grammar-grid"></div>
+    </section>
+
     <!-- PANEL 3: FLASHCARD -->
     <section id="panel-flashcard" class="panel">
       <div class="panel-toolbar">
@@ -151,6 +181,8 @@
           <button class="seg-btn" data-deck="katakana" type="button">Katakana</button>
           <button class="seg-btn" data-deck="vocab" type="button">Semua Kosakata</button>
           <button class="seg-btn" data-deck="casual" type="button">Kasual &amp; Sosmed</button>
+          <button class="seg-btn" data-deck="grammar-shokyu" type="button">Grammar Dasar</button>
+          <button class="seg-btn" data-deck="grammar-chukyu" type="button">Bunpō Chūkyū</button>
         </div>
         <div class="deck-progress">
           Kartu <span id="fcIndex">1</span> / <span id="fcTotal">10</span>
@@ -208,6 +240,16 @@
               <span class="qc-jp">マジ・草</span>
               <strong>Kasual &amp; Sosmed</strong>
               <span>Tebak bahasa gaul harian &amp; X/TikTok</span>
+            </button>
+            <button class="quiz-choice-card" data-quiz="grammar-shokyu" type="button">
+              <span class="qc-jp">は・て形</span>
+              <strong>Grammar Dasar</strong>
+              <span>Partikel &amp; pola kalimat Shokyū (N5–N4)</span>
+            </button>
+            <button class="quiz-choice-card" data-quiz="grammar-chukyu" type="button">
+              <span class="qc-jp">中級文法</span>
+              <strong>Bunpō Chūkyū</strong>
+              <span>Lengkapi kalimat level menengah (N3–N2)</span>
             </button>
           </div>
         </div>

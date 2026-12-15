@@ -824,6 +824,11 @@ input {
   line-height: 1.2;
 }
 
+.fc-main.is-long {
+  font-size: clamp(1.45rem, 3.6vw, 2.2rem);
+  line-height: 1.35;
+}
+
 .fc-sub {
   margin-top: 0.65rem;
   font-size: 0.86rem;
@@ -963,6 +968,12 @@ input {
   font-size: clamp(2.5rem, 6vw, 4rem);
   font-weight: 700;
   margin-bottom: 0.6rem;
+}
+
+.quiz-question-char.is-sentence {
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
+  line-height: 1.55;
+  padding: 0 0.5rem;
 }
 
 .quiz-options {
@@ -1256,6 +1267,143 @@ input {
   color: var(--text-muted);
 }
 
+/* Bunpō & Grammar Panel */
+.grammar-cats-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.05rem;
+}
+
+.grammar-tips-panel {
+  margin-bottom: 1.2rem;
+}
+
+.grammar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 1rem;
+}
+
+.grammar-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.2rem 1.25rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  transition: transform 0.15s ease;
+}
+
+.grammar-card:hover {
+  transform: translateY(-2px);
+}
+
+.level-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.level-shokyu {
+  color: var(--matcha);
+  background: var(--matcha-soft);
+}
+
+.level-chukyu {
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 15%, transparent);
+}
+
+.grammar-pattern {
+  font-family: var(--font-jp);
+  font-size: 1.38rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 0.15rem;
+}
+
+.grammar-romaji {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.grammar-meaning {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.grammar-conn {
+  font-size: 0.82rem;
+  color: var(--text);
+  background: color-mix(in srgb, var(--gold) 8%, var(--surface));
+  border: 1px dashed color-mix(in srgb, var(--gold) 48%, var(--border));
+  border-radius: 10px;
+  padding: 0.48rem 0.7rem;
+}
+
+.grammar-conn strong {
+  color: var(--gold);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: block;
+  margin-bottom: 0.12rem;
+}
+
+.grammar-explain {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.grammar-example {
+  background: var(--surface-soft);
+  border-radius: 12px;
+  padding: 0.7rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.grammar-example-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.grammar-ex-jp {
+  font-family: var(--font-jp);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.grammar-ex-romaji {
+  font-size: 0.8rem;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.grammar-ex-id {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+}
+
+.segmented {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 860px) {
   .kana-layout {
     grid-template-columns: 1fr;
@@ -1407,7 +1555,8 @@ input {
   .tips-similar-grid,
   .tips-strategy-grid,
   .tips-mnemonic-grid,
-  .vocab-grid {
+  .vocab-grid,
+  .grammar-grid {
     grid-template-columns: 1fr;
   }
 }

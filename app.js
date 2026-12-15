@@ -1,3 +1,5 @@
+import { GRAMMAR_DATA, GRAMMAR_TIPS } from "./grammar-data.js";
+
 // Data dasar 46 Hiragana & Katakana (posisi null menjaga kolom gojuon a-i-u-e-o rapi)
 const KANA_DATA = [
   { h: "あ", k: "ア", r: "a", tip: "Dibaca terbuka seperti 'a' pada kata 'apa'.", ex: "あめ (ame)", exId: "Hujan", mh: "Bayangkan apel ('a') bertangkai dengan lengkungan di bawah.", mk: "Mirip kapak ('axe') atau huruf 'A' miring ke kiri." },
@@ -193,6 +195,10 @@ const state = {
   vocabCategory: "Semua",
   vocabTone: "all",
   vocabSearch: "",
+  grammarLevel: "all",
+  grammarCategory: "Semua",
+  grammarSearch: "",
+  grammarTipsOpen: false,
   tipsFilter: "all",
   tipsSearch: "",
   flashcardDeck: "hiragana",
@@ -442,6 +448,132 @@ function toggleMastered(id) {
   updateStatsBar();
 }
 
+// --- BUNPO & GRAMMAR ---
+const LEVEL_LABELS = {
+  shokyu: "Dasar • Shokyū",
+  chukyu: "Menengah • Chūkyū",
+};
+
+function renderGrammarTips() {
+  const grid = document.getElementById("grammarTipsGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  GRAMMAR_TIPS.forEach((tip) => {
+    const card = document.createElement("article");
+    card.className = "strategy-card";
+    card.innerHTML = `
+      <span class="strategy-num">${tip.num}</span>
+      <h3>${tip.title}</h3>
+      <p>${tip.desc}</p>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function renderGrammarCategories() {
+  const levelFiltered = GRAMMAR_DATA.filter(
+    (g) => state.grammarLevel === "all" || g.level === state.grammarLevel
+  );
+  const cats = ["Semua", ...new Set(levelFiltered.map((g) => g.cat))];
+  if (!cats.includes(state.grammarCategory)) {
+    state.grammarCategory = "Semua";
+  }
+
+  const container = document.getElementById("grammarCategories");
+  container.innerHTML = "";
+
+  cats.forEach((cat) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `cat-pill ${state.grammarCategory === cat ? "active" : ""}`;
+    btn.textContent = cat;
+    btn.addEventListener("click", () => {
+      state.grammarCategory = cat;
+      renderGrammarCategories();
+      renderGrammarGrid();
+    });
+    container.appendChild(btn);
+  });
+}
+
+function renderGrammarGrid() {
+  const grid = document.getElementById("grammarGrid");
+  const q = state.grammarSearch.trim().toLowerCase();
+
+  const filtered = GRAMMAR_DATA.filter((g) => {
+    const matchLevel = state.grammarLevel === "all" || g.level === state.grammarLevel;
+    const matchCat = state.grammarCategory === "Semua" || g.cat === state.grammarCategory;
+    const matchSearch =
+      !q ||
+      g.pattern.toLowerCase().includes(q) ||
+      g.romaji.toLowerCase().includes(q) ||
+      g.meaning.toLowerCase().includes(q) ||
+      g.connection.toLowerCase().includes(q) ||
+      g.explanation.toLowerCase().includes(q) ||
+      g.exampleJp.toLowerCase().includes(q) ||
+      g.exampleId.toLowerCase().includes(q) ||
+      g.jlpt.toLowerCase().includes(q);
+    return matchLevel && matchCat && matchSearch;
+  });
+
+  grid.innerHTML = "";
+  if (filtered.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = `Tidak ada pola bunpō yang cocok dengan pencarian "${state.grammarSearch}".`;
+    grid.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach((item) => {
+    const isKnown = state.mastered.has(item.id);
+    const levelLabel = LEVEL_LABELS[item.level] || "Umum";
+    const card = document.createElement("article");
+    card.className = "grammar-card";
+    card.innerHTML = `
+      <div class="vocab-top">
+        <div class="vocab-badges">
+          <span class="vocab-cat">${item.cat}</span>
+          <span class="level-badge level-${item.level}">${levelLabel} (${item.jlpt})</span>
+        </div>
+        <button class="speak-btn speak-top-btn" type="button" aria-label="Putar contoh kalimat ${item.romaji}">🔊</button>
+      </div>
+      <div class="grammar-pattern">${item.pattern}</div>
+      <div class="grammar-romaji">${item.romaji}</div>
+      <div class="grammar-meaning">${item.meaning}</div>
+      <div class="grammar-conn">
+        <strong>Rumus Sambungan (接続)</strong>
+        <span>${item.connection}</span>
+      </div>
+      <p class="grammar-explain">${item.explanation}</p>
+      <div class="grammar-example">
+        <div class="grammar-example-head">
+          <span class="example-label">Contoh Kalimat</span>
+          <button class="speak-btn speak-ex-btn" type="button">🔊 Putar</button>
+        </div>
+        <div class="grammar-ex-jp">${item.exampleJp}</div>
+        <div class="grammar-ex-romaji">${item.exampleRomaji}</div>
+        <div class="grammar-ex-id">${item.exampleId}</div>
+      </div>
+      <div class="vocab-actions">
+        <button class="btn-outline ${isKnown ? "is-mastered" : ""}" type="button">
+          ${isKnown ? "✓ Paham" : "Tandai Paham"}
+        </button>
+      </div>
+    `;
+
+    card.querySelector(".speak-top-btn").addEventListener("click", () => speakJapanese(item.exampleJp));
+    card.querySelector(".speak-ex-btn").addEventListener("click", () => speakJapanese(item.exampleJp));
+    card.querySelector(".btn-outline").addEventListener("click", () => {
+      toggleMastered(item.id);
+      renderGrammarGrid();
+    });
+
+    grid.appendChild(card);
+  });
+}
+
 // --- FLASHCARD ---
 function buildFlashcardDeck(deckName, shuffle = false) {
   state.flashcardDeck = deckName;
@@ -464,6 +596,17 @@ function buildFlashcardDeck(deckName, shuffle = false) {
       romaji: v.romaji,
       meaning: v.idText,
       note: v.note,
+    }));
+  } else if (deckName === "grammar-shokyu" || deckName === "grammar-chukyu") {
+    const targetLevel = deckName === "grammar-chukyu" ? "chukyu" : "shokyu";
+    items = GRAMMAR_DATA.filter((g) => g.level === targetLevel).map((g) => ({
+      id: g.id,
+      tag: `${LEVEL_LABELS[g.level]} • ${g.jlpt}`,
+      front: g.pattern,
+      speakText: g.exampleJp,
+      romaji: g.romaji,
+      meaning: g.meaning,
+      note: `Sambungan: ${g.connection} • Contoh: ${g.exampleJp} (${g.exampleId})`,
     }));
   } else {
     items = VOCAB_DATA.map((v) => ({
@@ -491,7 +634,9 @@ function renderFlashcard() {
   document.getElementById("fcIndex").textContent = state.flashcardIndex + 1;
   document.getElementById("fcTotal").textContent = state.flashcardItems.length;
   document.getElementById("fcTag").textContent = item.tag;
-  document.getElementById("fcFrontMain").textContent = item.front;
+  const frontMainEl = document.getElementById("fcFrontMain");
+  frontMainEl.textContent = item.front;
+  frontMainEl.classList.toggle("is-long", item.front.length > 5);
   document.getElementById("fcBackRomaji").textContent = item.romaji;
   document.getElementById("fcBackMeaning").textContent = item.meaning;
   document.getElementById("fcBackNote").textContent = item.note;
@@ -520,6 +665,19 @@ function startQuiz(mode) {
         options,
       };
     });
+  } else if (mode === "grammar-shokyu" || mode === "grammar-chukyu") {
+    const targetLevel = mode === "grammar-chukyu" ? "chukyu" : "shokyu";
+    const source = GRAMMAR_DATA.filter((g) => g.level === targetLevel);
+    const pool = shuffleArray(source).slice(0, 10);
+    state.quiz.questions = pool.map((target) => ({
+      promptLabel: `Lengkapi kalimat (${target.jlpt} — ${target.meaning}):`,
+      question: target.quizSentence,
+      answer: target.quizAnswer,
+      options: shuffleArray([target.quizAnswer, ...target.quizDistractors]),
+      isSentence: true,
+      hideAudio: true,
+      explainShort: `${target.pattern} (${target.romaji})`,
+    }));
   } else {
     const source =
       mode === "casual"
@@ -556,7 +714,10 @@ function renderQuizQuestion() {
   document.getElementById("quizLiveScore").textContent = score;
   document.getElementById("quizProgressBar").style.width = `${(current / questions.length) * 100}%`;
   document.getElementById("quizPromptLabel").textContent = q.promptLabel;
-  document.getElementById("quizQuestionChar").textContent = q.question;
+  const questionEl = document.getElementById("quizQuestionChar");
+  questionEl.textContent = q.question;
+  questionEl.classList.toggle("is-sentence", Boolean(q.isSentence));
+  document.getElementById("quizSpeakBtn").classList.toggle("hidden", Boolean(q.hideAudio));
   document.getElementById("quizFeedback").textContent = "";
 
   const optsWrap = document.getElementById("quizOptions");
@@ -590,11 +751,15 @@ function handleQuizAnswer(clickedBtn, selected) {
   const feedback = document.getElementById("quizFeedback");
   if (isCorrect) {
     state.quiz.score += 1;
-    feedback.textContent = "Benar! すごい (Sugoi!)";
+    feedback.textContent = q.explainShort
+      ? `Benar! Pola: ${q.explainShort}`
+      : "Benar! すごい (Sugoi!)";
     feedback.style.color = "var(--matcha)";
   } else {
     clickedBtn.classList.add("wrong");
-    feedback.textContent = `Kurang tepat. Jawaban benar: ${q.answer}`;
+    feedback.textContent = q.explainShort
+      ? `Kurang tepat. Jawaban: ${q.answer} (${q.explainShort})`
+      : `Kurang tepat. Jawaban benar: ${q.answer}`;
     feedback.style.color = "var(--accent)";
   }
 
@@ -833,6 +998,31 @@ function initEvents() {
     renderVocabGrid();
   });
 
+  // Grammar level filter, search & tips toggle
+  document.querySelectorAll("[data-grammar-level]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-grammar-level]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.grammarLevel = btn.dataset.grammarLevel;
+      renderGrammarCategories();
+      renderGrammarGrid();
+    });
+  });
+
+  document.getElementById("grammarSearch").addEventListener("input", (e) => {
+    state.grammarSearch = e.target.value;
+    renderGrammarGrid();
+  });
+
+  const grammarTipsBtn = document.getElementById("toggleGrammarTipsBtn");
+  const grammarTipsPanel = document.getElementById("grammarTipsPanel");
+  grammarTipsBtn.addEventListener("click", () => {
+    state.grammarTipsOpen = !state.grammarTipsOpen;
+    grammarTipsPanel.classList.toggle("hidden", !state.grammarTipsOpen);
+    grammarTipsBtn.setAttribute("aria-expanded", String(state.grammarTipsOpen));
+    grammarTipsBtn.textContent = state.grammarTipsOpen ? "✕ Tutup Panduan" : "💡 Panduan Bunpō";
+  });
+
   // Flashcards
   document.querySelectorAll("[data-deck]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -858,7 +1048,7 @@ function initEvents() {
   document.getElementById("fcSpeakBtn").addEventListener("click", (e) => {
     e.stopPropagation();
     const item = state.flashcardItems[state.flashcardIndex];
-    if (item) speakJapanese(item.front);
+    if (item) speakJapanese(item.speakText || item.front);
   });
 
   document.getElementById("fcPrevBtn").addEventListener("click", () => {
@@ -886,6 +1076,7 @@ function initEvents() {
     renderKanaGrid();
     renderKanaDetail();
     renderVocabGrid();
+    renderGrammarGrid();
     state.flashcardIndex = (state.flashcardIndex + 1) % state.flashcardItems.length;
     renderFlashcard();
   });
@@ -934,6 +1125,9 @@ function init() {
   renderTipsPanel();
   renderVocabCategories();
   renderVocabGrid();
+  renderGrammarTips();
+  renderGrammarCategories();
+  renderGrammarGrid();
   buildFlashcardDeck("hiragana", false);
   initEvents();
 }
