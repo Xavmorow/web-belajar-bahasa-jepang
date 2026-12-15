@@ -1,5 +1,6 @@
 import { GRAMMAR_DATA, GRAMMAR_TIPS } from "./grammar-data.js";
 import { KANJI_DATA, KANJI_TIPS } from "./kanji-data.js";
+import { JLPT_EXAMS } from "./jlpt-data.js";
 
 // Data dasar 46 Hiragana & Katakana (posisi null menjaga kolom gojuon a-i-u-e-o rapi)
 const KANA_DATA = [
@@ -212,6 +213,16 @@ const state = {
   mastered: new Set(),
   bestScore: 0,
   theme: "light",
+  jlptName: "",
+  jlptResults: {},
+  jlpt: {
+    examId: "n5",
+    current: 0,
+    answers: [],
+    secondsLeft: 0,
+    timerId: null,
+    lastCert: null,
+  },
   quiz: {
     mode: "hiragana",
     questions: [],
@@ -237,6 +248,12 @@ function loadPersistedState() {
     if (saved.theme === "dark" || saved.theme === "light") {
       state.theme = saved.theme;
     }
+    if (typeof saved.jlptName === "string") {
+      state.jlptName = saved.jlptName;
+    }
+    if (saved.jlptResults && typeof saved.jlptResults === "object") {
+      state.jlptResults = saved.jlptResults;
+    }
   } catch {
     // Abaikan storage jika diblokir browser
   }
@@ -250,6 +267,8 @@ function savePersistedState() {
         mastered: Array.from(state.mastered),
         bestScore: state.bestScore,
         theme: state.theme,
+        jlptName: state.jlptName,
+        jlptResults: state.jlptResults,
       })
     );
   } catch {
@@ -1317,6 +1336,474 @@ function initEvents() {
     document.getElementById("quizResult").classList.add("hidden");
     document.getElementById("quizSetup").classList.remove("hidden");
   });
+
+  // JLPT Exam & Certificate
+  document.getElementById("jlptNameInput").addEventListener("input", (e) => {
+    state.jlptName = e.target.value;
+    savePersistedState();
+  });
+
+  document.querySelectorAll("[data-start-jlpt]").forEach((btn) => {
+    btn.addEventListener("click", () => startJlptExam(btn.dataset.startJlpt));
+  });
+
+  document.getElementById("jlptPrevBtn").addEventListener("click", () => {
+    if (state.jlpt.current > 0) {
+      state.jlpt.current -= 1;
+      renderJlptQuestion();
+    }
+  });
+
+  document.getElementById("jlptNextBtn").addEventListener("click", () => {
+    const exam = JLPT_EXAMS[state.jlpt.examId];
+    if (exam && state.jlpt.current < exam.questions.length - 1) {
+      state.jlpt.current += 1;
+      renderJlptQuestion();
+    }
+  });
+
+  document.getElementById("jlptSubmitBtn").addEventListener("click", () => submitJlptExam(false));
+
+  document.getElementById("jlptReviewToggleBtn").addEventListener("click", () => {
+    const list = document.getElementById("jlptReviewList");
+    const isHidden = list.classList.toggle("hidden");
+    document.getElementById("jlptReviewToggleBtn").textContent = isHidden
+      ? "📖 Lihat Pembahasan"
+      : "✕ Tutup Pembahasan";
+  });
+
+  document.getElementById("jlptRetryBtn").addEventListener("click", () => {
+    startJlptExam(state.jlpt.examId);
+  });
+
+  document.getElementById("jlptBackBtn").addEventListener("click", () => {
+    document.getElementById("jlptResult").classList.add("hidden");
+    document.getElementById("jlptSetup").classList.remove("hidden");
+  });
+
+  document.getElementById("jlptDownloadCertBtn").addEventListener("click", downloadJlptCertificatePng);
+  document.getElementById("jlptPrintCertBtn").addEventListener("click", () => window.print());
+}
+
+// --- JLPT EXAM & CERTIFICATE ---
+function formatDuration(totalSeconds) {
+  const safe = Math.max(0, totalSeconds);
+  const mins = String(Math.floor(safe / 60)).padStart(2, "0");
+  const secs = String(safe % 60).padStart(2, "0");
+  return `${mins}:${secs}`;
+}
+
+function renderJlptSetupBadges() {
+  const nameInput = document.getElementById("jlptNameInput");
+  if (nameInput && state.jlptName && !nameInput.value) {
+    nameInput.value = state.jlptName;
+  }
+
+  ["n5", "n4"].forEach((lvl) => {
+    const el = document.getElementById(`jlptStatus${lvl.toUpperCase()}`);
+    if (!el) return;
+    const rec = state.jlptResults[lvl];
+    if (!rec) {
+      el.textContent = "Belum dicoba";
+      el.classList.remove("is-passed");
+    } else if (rec.passed) {
+      el.textContent = `✓ Lulus • Terbaik ${rec.bestScore}%`;
+      el.classList.add("is-passed");
+    } else {
+      el.textContent = `Terbaik ${rec.bestScore}% (Belum Lulus)`;
+      el.classList.remove("is-passed");
+    }
+  });
+}
+
+function stopJlptTimer() {
+  if (state.jlpt.timerId) {
+    clearInterval(state.jlpt.timerId);
+    state.jlpt.timerId = null;
+  }
+}
+
+function updateJlptTimerDisplay() {
+  const timerText = document.getElementById("jlptTimerText");
+  const timerBox = document.getElementById("jlptTimerBox");
+  timerText.textContent = formatDuration(state.jlpt.secondsLeft);
+  timerBox.classList.toggle("is-urgent", state.jlpt.secondsLeft <= 60);
+}
+
+function startJlptExam(examId) {
+  const exam = JLPT_EXAMS[examId];
+  if (!exam) return;
+
+  stopJlptTimer();
+  const inputName = document.getElementById("jlptNameInput").value.trim();
+  if (inputName) {
+    state.jlptName = inputName;
+    savePersistedState();
+  }
+
+  state.jlpt.examId = examId;
+  state.jlpt.current = 0;
+  state.jlpt.answers = new Array(exam.questions.length).fill(null);
+  state.jlpt.secondsLeft = exam.durationSeconds;
+
+  document.getElementById("jlptExamBadge").textContent = `JLPT ${examId.toUpperCase()}`;
+  document.getElementById("jlptSetup").classList.add("hidden");
+  document.getElementById("jlptResult").classList.add("hidden");
+  document.getElementById("jlptActive").classList.remove("hidden");
+
+  updateJlptTimerDisplay();
+  renderJlptQuestion();
+
+  state.jlpt.timerId = setInterval(() => {
+    state.jlpt.secondsLeft -= 1;
+    updateJlptTimerDisplay();
+    if (state.jlpt.secondsLeft <= 0) {
+      submitJlptExam(true);
+    }
+  }, 1000);
+}
+
+function renderJlptQuestion() {
+  const exam = JLPT_EXAMS[state.jlpt.examId];
+  const idx = state.jlpt.current;
+  const q = exam.questions[idx];
+  const total = exam.questions.length;
+
+  document.getElementById("jlptProgressText").textContent = `Soal ${idx + 1} / ${total}`;
+  document.getElementById("jlptProgressBar").style.width = `${((idx + 1) / total) * 100}%`;
+  document.getElementById("jlptSectionTag").textContent = q.section;
+
+  const passageBox = document.getElementById("jlptPassageBox");
+  if (q.passage) {
+    passageBox.textContent = q.passage;
+    passageBox.classList.remove("hidden");
+  } else {
+    passageBox.classList.add("hidden");
+  }
+
+  document.getElementById("jlptPrompt").textContent = q.prompt;
+
+  const optsWrap = document.getElementById("jlptOptions");
+  optsWrap.innerHTML = "";
+  const keys = ["A", "B", "C", "D"];
+
+  q.options.forEach((opt, optIdx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `jlpt-opt-btn ${state.jlpt.answers[idx] === optIdx ? "selected" : ""}`;
+    btn.innerHTML = `<span class="jlpt-opt-key">${keys[optIdx]}</span><span></span>`;
+    btn.querySelector("span:last-child").textContent = opt;
+    btn.addEventListener("click", () => {
+      state.jlpt.answers[idx] = optIdx;
+      renderJlptQuestion();
+    });
+    optsWrap.appendChild(btn);
+  });
+
+  document.getElementById("jlptPrevBtn").disabled = idx === 0;
+  document.getElementById("jlptNextBtn").disabled = idx === total - 1;
+
+  const navWrap = document.getElementById("jlptQuestionNav");
+  navWrap.innerHTML = "";
+  exam.questions.forEach((_, qIdx) => {
+    const qBtn = document.createElement("button");
+    qBtn.type = "button";
+    qBtn.className = "jlpt-qnum-btn";
+    if (state.jlpt.answers[qIdx] !== null) qBtn.classList.add("answered");
+    if (qIdx === idx) qBtn.classList.add("current");
+    qBtn.textContent = qIdx + 1;
+    qBtn.addEventListener("click", () => {
+      state.jlpt.current = qIdx;
+      renderJlptQuestion();
+    });
+    navWrap.appendChild(qBtn);
+  });
+}
+
+function submitJlptExam(timedOut) {
+  stopJlptTimer();
+  const exam = JLPT_EXAMS[state.jlpt.examId];
+  if (!exam) return;
+
+  const total = exam.questions.length;
+  let correct = 0;
+  const sectionStats = {};
+
+  exam.questions.forEach((q, idx) => {
+    if (!sectionStats[q.section]) {
+      sectionStats[q.section] = { correct: 0, total: 0 };
+    }
+    sectionStats[q.section].total += 1;
+    if (state.jlpt.answers[idx] === q.answerIndex) {
+      correct += 1;
+      sectionStats[q.section].correct += 1;
+    }
+  });
+
+  const percent = Math.round((correct / total) * 100);
+  const passed = percent >= exam.passingScore;
+  const elapsed = exam.durationSeconds - Math.max(0, state.jlpt.secondsLeft);
+
+  const prev = state.jlptResults[exam.id] || { bestScore: 0, passed: false };
+  state.jlptResults[exam.id] = {
+    bestScore: Math.max(prev.bestScore || 0, percent),
+    passed: Boolean(prev.passed || passed),
+  };
+  savePersistedState();
+  renderJlptSetupBadges();
+
+  document.getElementById("jlptActive").classList.add("hidden");
+  document.getElementById("jlptResult").classList.remove("hidden");
+
+  const stampEl = document.getElementById("jlptResultStamp");
+  const titleEl = document.getElementById("jlptResultTitle");
+  stampEl.textContent = passed ? "合格! LULUS" : "不合格";
+  titleEl.textContent = passed
+    ? `Selamat! Kamu Lulus Simulasi JLPT ${exam.id.toUpperCase()}`
+    : `Belum Mencapai Skor Minimal JLPT ${exam.id.toUpperCase()}`;
+
+  const timeNote = timedOut ? "Waktu habis!" : `Waktu pengerjaan: ${formatDuration(elapsed)}`;
+  document.getElementById("jlptResultSummary").textContent =
+    `Skor Akhir: ${percent}% (${correct}/${total} benar) • Syarat Minimal: ${exam.passingScore}% • ${timeNote}`;
+
+  const breakdownWrap = document.getElementById("jlptSectionBreakdown");
+  breakdownWrap.innerHTML = "";
+  Object.entries(sectionStats).forEach(([secName, stat]) => {
+    const pill = document.createElement("span");
+    pill.className = "jlpt-sec-pill";
+    pill.textContent = `${secName.split(" ")[0]}: ${stat.correct}/${stat.total}`;
+    breakdownWrap.appendChild(pill);
+  });
+
+  const certCard = document.getElementById("jlptCertificateCard");
+  const failBox = document.getElementById("jlptFailBox");
+
+  if (passed) {
+    failBox.classList.add("hidden");
+    certCard.classList.remove("hidden");
+
+    const recipient = (state.jlptName || "").trim() || "Peserta KanaGo";
+    const levelLabel = `JLPT ${exam.id.toUpperCase()}`;
+    const minNeeded = Math.ceil((exam.passingScore / 100) * total);
+    const dateText = new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }).format(new Date());
+    const certCode = `KG-${exam.id.toUpperCase()}-${String(Date.now()).slice(-6)}`;
+
+    document.getElementById("certCode").textContent = `ID: ${certCode}`;
+    document.getElementById("certRecipientName").textContent = recipient;
+    document.getElementById("certBodyText").textContent =
+      `Telah dinyatakan LULUS dalam Simulasi Ujian Kemampuan Bahasa Jepang (${levelLabel}) dengan memenuhi standar skor minimal ${exam.passingScore}% (${minNeeded}/${total} soal).`;
+    document.getElementById("certLevelText").textContent = levelLabel;
+    document.getElementById("certScoreText").textContent = `${percent}% (${correct}/${total})`;
+    document.getElementById("certMinText").textContent = `${exam.passingScore}%`;
+    document.getElementById("certDateText").textContent = dateText;
+
+    state.jlpt.lastCert = {
+      recipient,
+      levelLabel,
+      scoreText: `${percent}% (${correct}/${total})`,
+      minText: `${exam.passingScore}%`,
+      dateText,
+      certCode,
+    };
+  } else {
+    certCard.classList.add("hidden");
+    failBox.classList.remove("hidden");
+    const minNeeded = Math.ceil((exam.passingScore / 100) * total);
+    document.getElementById("jlptFailTip").textContent =
+      `Untuk mendapatkan sertifikat ${exam.id.toUpperCase()}, kamu perlu mencapai skor minimal ${exam.passingScore}% (minimal ${minNeeded} dari ${total} soal benar). Kurang ${Math.max(1, minNeeded - correct)} jawaban benar lagi — ayo ulangi dan cek pembahasan di bawah!`;
+    state.jlpt.lastCert = null;
+  }
+
+  const reviewList = document.getElementById("jlptReviewList");
+  reviewList.innerHTML = "";
+  reviewList.classList.add("hidden");
+  document.getElementById("jlptReviewToggleBtn").textContent = "📖 Lihat Pembahasan";
+
+  exam.questions.forEach((q, idx) => {
+    const userAns = state.jlpt.answers[idx];
+    const isCorrect = userAns === q.answerIndex;
+    const item = document.createElement("article");
+    item.className = `jlpt-review-item ${isCorrect ? "is-correct" : "is-wrong"}`;
+
+    const userText = userAns !== null ? q.options[userAns] : "Tidak dijawab";
+    const rightText = q.options[q.answerIndex];
+
+    item.innerHTML = `
+      <div class="jlpt-review-head">
+        <span>Soal ${idx + 1} • ${q.section}</span>
+        <span style="color: ${isCorrect ? "var(--matcha)" : "var(--accent)"}">
+          ${isCorrect ? "✓ Benar" : "✕ Salah"}
+        </span>
+      </div>
+      <p class="jlpt-review-prompt"></p>
+      <div class="jlpt-review-ans"></div>
+      <p class="jlpt-review-explain"></p>
+    `;
+
+    item.querySelector(".jlpt-review-prompt").textContent = q.prompt;
+    item.querySelector(".jlpt-review-ans").textContent = isCorrect
+      ? `Jawabanmu: ${userText}`
+      : `Jawabanmu: ${userText} | Jawaban Benar: ${rightText}`;
+    item.querySelector(".jlpt-review-explain").textContent = `Pembahasan: ${q.explain}`;
+
+    reviewList.appendChild(item);
+  });
+}
+
+function downloadJlptCertificatePng() {
+  const cert = state.jlpt.lastCert;
+  if (!cert) return;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 1400;
+  canvas.height = 980;
+  const ctx = canvas.getContext("2d");
+
+  // Background gradient
+  const grad = ctx.createLinearGradient(0, 0, 1400, 980);
+  grad.addColorStop(0, "#fffdf8");
+  grad.addColorStop(1, "#f9eed8");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1400, 980);
+
+  // Outer & inner borders
+  ctx.strokeStyle = "#c98a2c";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(36, 36, 1328, 908);
+
+  ctx.setLineDash([10, 8]);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(201, 138, 44, 0.7)";
+  ctx.strokeRect(60, 60, 1280, 860);
+  ctx.setLineDash([]);
+
+  // Top brand seal
+  ctx.fillStyle = "#d6453a";
+  ctx.fillRect(100, 98, 66, 66);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 36px 'Shippori Mincho', Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("あ", 133, 144);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#1c2430";
+  ctx.font = "bold 26px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText("KanaGo Nihongo Academy", 184, 127);
+  ctx.fillStyle = "#5d6775";
+  ctx.font = "18px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText("Sertifikat Evaluasi Kemampuan Bahasa Jepang", 184, 156);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#8c6322";
+  ctx.font = "bold 18px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText(`ID: ${cert.certCode}`, 1295, 138);
+
+  // Heading
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#d6453a";
+  ctx.font = "bold 56px 'Shippori Mincho', Georgia, serif";
+  ctx.fillText("合 格 証 書", 700, 265);
+
+  ctx.fillStyle = "#8c6322";
+  ctx.font = "bold 22px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText("SERTIFIKAT KELULUSAN", 700, 312);
+
+  ctx.fillStyle = "#5d6775";
+  ctx.font = "22px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText("Diberikan dengan hormat kepada:", 700, 380);
+
+  // Recipient name
+  ctx.fillStyle = "#1c2430";
+  ctx.font = "bold 52px 'Shippori Mincho', Georgia, serif";
+  ctx.fillText(cert.recipient, 700, 456);
+
+  ctx.strokeStyle = "#c98a2c";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(370, 480);
+  ctx.lineTo(1030, 480);
+  ctx.stroke();
+
+  ctx.fillStyle = "#3a4352";
+  ctx.font = "22px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText(
+    `Telah dinyatakan LULUS dalam Simulasi Ujian Kemampuan Bahasa Jepang (${cert.levelLabel})`,
+    700,
+    540
+  );
+  ctx.fillText(
+    `dengan memenuhi standar skor kelulusan minimal (${cert.minText}).`,
+    700,
+    574
+  );
+
+  // Stats boxes
+  const stats = [
+    ["LEVEL UJIAN", cert.levelLabel],
+    ["SKOR AKHIR", cert.scoreText],
+    ["SKOR MINIMAL", cert.minText],
+    ["TANGGAL LULUS", cert.dateText],
+  ];
+  const boxW = 265;
+  const gap = 28;
+  const startX = (1400 - (boxW * 4 + gap * 3)) / 2;
+
+  stats.forEach(([label, val], i) => {
+    const bx = startX + i * (boxW + gap);
+    const by = 635;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.fillRect(bx, by, boxW, 96);
+    ctx.strokeStyle = "rgba(201, 138, 44, 0.45)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, boxW, 96);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#5d6775";
+    ctx.font = "bold 15px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(label, bx + boxW / 2, by + 34);
+    ctx.fillStyle = "#1c2430";
+    ctx.font = "bold 23px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(val, bx + boxW / 2, by + 70);
+  });
+
+  // Footer signature & hanko stamp
+  ctx.textAlign = "left";
+  ctx.strokeStyle = "#9aa5b5";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(110, 825);
+  ctx.lineTo(410, 825);
+  ctx.stroke();
+  ctx.fillStyle = "#1c2430";
+  ctx.font = "bold 21px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText("KanaGo Assessment Board", 110, 858);
+  ctx.fillStyle = "#5d6775";
+  ctx.font = "17px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText("Penyelenggara Simulasi JLPT", 110, 886);
+
+  ctx.save();
+  ctx.translate(1220, 830);
+  ctx.rotate(-0.1);
+  ctx.strokeStyle = "#d6453a";
+  ctx.lineWidth = 5;
+  ctx.fillStyle = "rgba(214, 69, 58, 0.08)";
+  ctx.fillRect(-52, -52, 104, 104);
+  ctx.strokeRect(-52, -52, 104, 104);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#d6453a";
+  ctx.font = "bold 36px 'Shippori Mincho', Georgia, serif";
+  ctx.fillText("合格", 0, 14);
+  ctx.restore();
+
+  const link = document.createElement("a");
+  const safeName = cert.recipient.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  link.download = `Sertifikat-${cert.levelLabel.replace(/\s+/g, "-")}-${safeName || "peserta"}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
 }
 
 function init() {
@@ -1334,6 +1821,7 @@ function init() {
   renderKanjiTips();
   renderKanjiCategories();
   renderKanjiGrid();
+  renderJlptSetupBadges();
   buildFlashcardDeck("hiragana", false);
   initEvents();
 }

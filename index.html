@@ -81,6 +81,9 @@
       <button class="tab-btn" data-tab="quiz" type="button">
         <span class="tab-jp">試</span> Kuis Kilat
       </button>
+      <button class="tab-btn" data-tab="jlpt" type="button">
+        <span class="tab-jp">認</span> Tes JLPT
+      </button>
     </nav>
 
     <!-- PANEL 1: KANA -->
@@ -331,6 +334,191 @@
             <button id="quizChangeBtn" class="btn-outline" type="button">Pilih Materi Lain</button>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4B: TES SIMULASI JLPT N5 & N4 -->
+    <section id="panel-jlpt" class="panel">
+      <div id="jlptSetup" class="jlpt-shell card">
+        <div class="jlpt-setup-head">
+          <span class="badge-jp">日本語能力試験 • Simulasi Resmi</span>
+          <h2>Tes JLPT N5 &amp; N4 + Sertifikat Kelulusan</h2>
+          <p>
+            Uji kemampuan Kanji, Kosakata, Tata Bahasa, dan Pemahaman Bacaan dengan batas waktu nyata. Capai skor minimal kelulusan untuk mendapatkan sertifikat digital resmi KanaGo.
+          </p>
+        </div>
+
+        <div class="jlpt-name-wrap">
+          <label for="jlptNameInput" class="jlpt-name-label">Nama Peserta (untuk Sertifikat)</label>
+          <input
+            id="jlptNameInput"
+            type="text"
+            maxlength="60"
+            placeholder="Masukkan nama lengkapmu (mis. Budi Santoso)..."
+          />
+        </div>
+
+        <div class="jlpt-cards-grid">
+          <article class="jlpt-exam-card">
+            <div class="jlpt-card-top">
+              <span class="level-badge level-easy">JLPT N5 • Dasar</span>
+              <span class="jlpt-best-pill" id="jlptStatusN5">Belum dicoba</span>
+            </div>
+            <div class="jlpt-jp-title">日本語能力試験 N5</div>
+            <h3>Simulasi JLPT Level N5</h3>
+            <p class="jlpt-card-desc">
+              Menguji kanji dasar N5, kosakata harian, partikel &amp; pola kalimat dasar, serta teks bacaan singkat.
+            </p>
+            <ul class="jlpt-rules-list">
+              <li><strong>Jumlah Soal:</strong> 15 soal pilihan ganda</li>
+              <li><strong>Batas Waktu:</strong> ⏱ 10 menit (otomatis selesai jika waktu habis)</li>
+              <li><strong>Syarat Sertifikat:</strong> 🎯 Skor minimal <strong>70%</strong> (≥ 11/15 benar)</li>
+            </ul>
+            <button class="btn-primary full-width" data-start-jlpt="n5" type="button">
+              Mulai Tes JLPT N5
+            </button>
+          </article>
+
+          <article class="jlpt-exam-card">
+            <div class="jlpt-card-top">
+              <span class="level-badge level-medium">JLPT N4 • Pra-Menengah</span>
+              <span class="jlpt-best-pill" id="jlptStatusN4">Belum dicoba</span>
+            </div>
+            <div class="jlpt-jp-title">日本語能力試験 N4</div>
+            <h3>Simulasi JLPT Level N4</h3>
+            <p class="jlpt-card-desc">
+              Menguji kanji majemuk, kosakata situasional, konjugasi &amp; bunpō N4, serta pemahaman pengumuman/email.
+            </p>
+            <ul class="jlpt-rules-list">
+              <li><strong>Jumlah Soal:</strong> 20 soal pilihan ganda</li>
+              <li><strong>Batas Waktu:</strong> ⏱ 15 menit (otomatis selesai jika waktu habis)</li>
+              <li><strong>Syarat Sertifikat:</strong> 🎯 Skor minimal <strong>75%</strong> (≥ 15/20 benar)</li>
+            </ul>
+            <button class="btn-primary full-width" data-start-jlpt="n4" type="button">
+              Mulai Tes JLPT N4
+            </button>
+          </article>
+        </div>
+      </div>
+
+      <div id="jlptActive" class="jlpt-shell card hidden">
+        <div class="jlpt-active-bar">
+          <div class="jlpt-active-meta">
+            <span class="detail-badge" id="jlptExamBadge">JLPT N5</span>
+            <span class="jlpt-progress-label" id="jlptProgressText">Soal 1 / 15</span>
+          </div>
+          <div class="jlpt-timer-box" id="jlptTimerBox" aria-live="polite">
+            <span>⏱</span>
+            <strong id="jlptTimerText">10:00</strong>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div id="jlptProgressBar" class="progress-fill"></div>
+        </div>
+
+        <div class="jlpt-question-area">
+          <div class="jlpt-section-tag" id="jlptSectionTag">文字・語彙</div>
+          <div id="jlptPassageBox" class="jlpt-passage hidden"></div>
+          <h3 id="jlptPrompt" class="jlpt-prompt"></h3>
+          <div id="jlptOptions" class="jlpt-options"></div>
+        </div>
+
+        <div class="jlpt-nav-footer">
+          <div class="jlpt-nav-buttons">
+            <button id="jlptPrevBtn" class="btn-outline" type="button">← Sebelumnya</button>
+            <button id="jlptNextBtn" class="btn-outline" type="button">Berikutnya →</button>
+          </div>
+          <button id="jlptSubmitBtn" class="btn-primary" type="button">✓ Kumpulkan Jawaban</button>
+        </div>
+
+        <div class="jlpt-qgrid-wrap">
+          <span class="example-label">Navigasi Nomor Soal</span>
+          <div id="jlptQuestionNav" class="jlpt-qgrid"></div>
+        </div>
+      </div>
+
+      <div id="jlptResult" class="jlpt-shell card hidden">
+        <div class="jlpt-result-header">
+          <div class="result-stamp" id="jlptResultStamp">合格!</div>
+          <h2 id="jlptResultTitle">Selamat, Kamu Lulus!</h2>
+          <p class="jlpt-result-summary" id="jlptResultSummary"></p>
+          <div id="jlptSectionBreakdown" class="jlpt-breakdown"></div>
+        </div>
+
+        <div id="jlptCertificateCard" class="jlpt-cert-section hidden">
+          <div class="jlpt-certificate" id="certificatePreview">
+            <div class="cert-border-inner">
+              <div class="cert-top-row">
+                <div class="cert-brand">
+                  <span class="cert-seal">あ</span>
+                  <div>
+                    <div class="cert-brand-title">KanaGo Nihongo Academy</div>
+                    <div class="cert-brand-sub">Sertifikat Evaluasi Kemampuan Bahasa Jepang</div>
+                  </div>
+                </div>
+                <div class="cert-id" id="certCode">ID: KG-N5-0001</div>
+              </div>
+
+              <div class="cert-jp-heading">合格証書</div>
+              <div class="cert-en-heading">SERTIFIKAT KELULUSAN</div>
+              <p class="cert-lead">Diberikan dengan hormat kepada:</p>
+              <div class="cert-recipient" id="certRecipientName">Peserta KanaGo</div>
+              <p class="cert-body" id="certBodyText">
+                Telah dinyatakan LULUS dalam Simulasi Ujian Kemampuan Bahasa Jepang (JLPT N5)
+                dengan memenuhi standar skor kelulusan minimal.
+              </p>
+
+              <div class="cert-stats-row">
+                <div class="cert-stat">
+                  <span>Level Ujian</span>
+                  <strong id="certLevelText">JLPT N5</strong>
+                </div>
+                <div class="cert-stat">
+                  <span>Skor Akhir</span>
+                  <strong id="certScoreText">87% (13/15)</strong>
+                </div>
+                <div class="cert-stat">
+                  <span>Skor Minimal</span>
+                  <strong id="certMinText">70%</strong>
+                </div>
+                <div class="cert-stat">
+                  <span>Tanggal Lulus</span>
+                  <strong id="certDateText">16 Des 2026</strong>
+                </div>
+              </div>
+
+              <div class="cert-footer-row">
+                <div class="cert-sign">
+                  <div class="cert-sign-line">KanaGo Assessment Board</div>
+                  <span>Penyelenggara Simulasi JLPT</span>
+                </div>
+                <div class="cert-hanko" aria-hidden="true">合格</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cert-actions">
+            <button id="jlptDownloadCertBtn" class="btn-primary" type="button">
+              ⬇️ Unduh Sertifikat (PNG)
+            </button>
+            <button id="jlptPrintCertBtn" class="btn-outline" type="button">
+              🖨️ Cetak / Simpan PDF
+            </button>
+          </div>
+        </div>
+
+        <div id="jlptFailBox" class="jlpt-fail-box hidden">
+          <p id="jlptFailTip"></p>
+        </div>
+
+        <div class="result-actions">
+          <button id="jlptReviewToggleBtn" class="btn-outline" type="button">📖 Lihat Pembahasan</button>
+          <button id="jlptRetryBtn" class="btn-primary" type="button">Ulangi Tes Ini</button>
+          <button id="jlptBackBtn" class="btn-outline" type="button">Pilih Level Lain</button>
+        </div>
+
+        <div id="jlptReviewList" class="jlpt-review-list hidden"></div>
       </div>
     </section>
 

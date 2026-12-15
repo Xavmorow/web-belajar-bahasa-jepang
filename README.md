@@ -10,6 +10,7 @@ Aplikasi web simpel dan interaktif untuk belajar dasar bahasa Jepang dengan tamp
 - **Kanji Bertingkat & Tips Hafal**: 42 kanji yang dikelompokkan dari **Mudah (N5)**, **Menengah (N4)**, hingga **Susah (N3–N2)**, lengkap dengan jumlah coretan, On'yomi & Kun'yomi, pemecahan komponen radikal, tips mnemonik menghafal, contoh kata + audio.
 - **Flashcard 3D**: Kartu bolak-balik interaktif (Kana, Kosakata, Grammar Dasar, Bunpō Chūkyū, serta Kanji Mudah/Menengah/Susah) dengan fitur acak dan progres hafalan.
 - **Kuis Kilat**: 10 soal pilihan ganda (Kana, Kosakata, Kasual/Sosmed, Grammar Dasar, Bunpō Chūkyū, dan Kanji Mudah/Menengah/Susah) dengan skor langsung & penyimpanan skor terbaik.
+- **Tes Simulasi JLPT N5 & N4 + Sertifikat**: Simulasi ujian lengkap (*Moji-Goi*, *Bunpō*, dan *Dokkai*) dengan batas waktu countdown (**10 menit** untuk N5, **15 menit** untuk N4), navigasi soal, pembahasan lengkap, serta **sertifikat kelulusan digital** (dapat diunduh PNG atau dicetak PDF) jika mencapai skor minimal (**70%** untuk N5, **75%** untuk N4).
 
 ## Menjalankan Secara Lokal
 
