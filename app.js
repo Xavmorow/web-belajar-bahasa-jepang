@@ -6,6 +6,9 @@ import {
   NATURAL_PHRASES,
   findCuratedTranslation,
   preprocessIndonesianForApi,
+  prepareJapaneseInput,
+  hasJapaneseScript,
+  romajiToJapaneseKana,
   naturalizeJapaneseOutput,
   naturalizeIndonesianOutput,
   isSuspiciousTranslation,
@@ -1695,7 +1698,13 @@ function initEvents() {
 
   document.getElementById("trSpeakInputBtn").addEventListener("click", () => {
     const val = document.getElementById("trInput").value.trim();
-    if (val) speakJapanese(val);
+    if (!val) return;
+    if (hasJapaneseScript(val)) {
+      speakJapanese(val);
+    } else {
+      const { kana } = romajiToJapaneseKana(val);
+      speakJapanese(kana || val);
+    }
   });
 
   document.getElementById("trSpeakCasualBtn").addEventListener("click", () => {
@@ -1722,10 +1731,10 @@ function renderTranslateDirection() {
   document.getElementById("trToLang").textContent = isIdToJa ? "🇯🇵 Jepang" : "🇮🇩 Indonesia";
   document.getElementById("trInputLabel").textContent = isIdToJa
     ? "Ketik kalimat Indonesia (boleh santai/singkatan chat)"
-    : "Ketik kalimat Jepang (boleh kasual/chat/anime)";
+    : "Ketik kalimat Jepang atau romaji (mis. ohayou / watashi wa gakusei desu)";
   document.getElementById("trInput").placeholder = isIdToJa
     ? "Contoh: Lagi di mana nih? Aku otw ya..."
-    : "Contoh: 今どこ？もう着いた？ / マジで助かった！";
+    : "Contoh: 今どこ？ / konnichiwa / watashi wa gakusei desu";
 
   document.getElementById("trSpeakInputBtn").classList.toggle("hidden", isIdToJa);
   document.getElementById("trSpeakCasualBtn").classList.toggle("hidden", !isIdToJa);
@@ -1811,7 +1820,24 @@ async function queryMyMemoryClient(text, pair, sourceForValidation, validationDi
 
 async function translateFallbackDirect(text, direction) {
   const isIdToJa = direction === "id-ja";
-  const queryText = isIdToJa ? preprocessIndonesianForApi(text) : text;
+  let queryText = text;
+  let convertedFromRomaji = false;
+
+  if (isIdToJa) {
+    queryText = preprocessIndonesianForApi(text);
+  } else {
+    const prep = prepareJapaneseInput(text);
+    if (!prep.ok) {
+      throw new Error(prep.error);
+    }
+    queryText = prep.queryText;
+    convertedFromRomaji = prep.convertedFromRomaji;
+
+    if (convertedFromRomaji) {
+      const curatedFromKana = findCuratedTranslation(queryText, "ja-id");
+      if (curatedFromKana) return curatedFromKana;
+    }
+  }
 
   let direct = { text: "", isMT: false };
   try {
@@ -1851,10 +1877,12 @@ async function translateFallbackDirect(text, direction) {
       note: "Otomatis disaring agar tidak memakai 'watashi/anata' berlebihan seperti buku teks kaku.",
     };
   }
-  const inR = wanakana.isKana(text) ? wanakana.toRomaji(text) : "";
+  const inR = convertedFromRomaji ? text : (wanakana.isKana(queryText) ? wanakana.toRomaji(queryText) : "");
   return {
     ...naturalizeIndonesianOutput(translated, inR),
-    note: inR
+    note: convertedFromRomaji
+      ? `Romaji dibaca sebagai「${queryText}」 • Disesuaikan ke gaya percakapan Indonesia yang wajar.`
+      : inR
       ? `Cara baca input: ${inR} • Disesuaikan ke gaya percakapan Indonesia yang wajar.`
       : "Disesuaikan ke gaya percakapan Indonesia sehari-hari yang wajar.",
   };

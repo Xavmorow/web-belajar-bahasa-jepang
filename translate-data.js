@@ -1,5 +1,6 @@
 // Bank frasa & kata harian natural Indonesia <-> Jepang (non-baku, sehari-hari)
 // serta konversi timbal-balik gaya Santai (obrolan teman) vs Sopan Wajar.
+import * as wanakana from "wanakana";
 
 export const NATURAL_PHRASES = [
   {
@@ -446,14 +447,76 @@ function normalizeRomajiKey(str) {
 }
 
 const JA_SCRIPT_REGEX = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/u;
+const NON_LATIN_GARBAGE_REGEX = /[^\u0000-\u024F\u1E00-\u1EFF\u2000-\u206F]/u;
 
 export function hasJapaneseScript(str) {
   return JA_SCRIPT_REGEX.test(String(str || ""));
 }
 
+export function decodeHtmlEntities(str) {
+  return String(str || "")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&#(\d+);/g, (_m, dec) => String.fromCharCode(Number(dec)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+export function romajiToJapaneseKana(rawText) {
+  const expanded = String(rawText || "")
+    .trim()
+    .replace(/[ōô]/gi, "ou")
+    .replace(/[ūû]/gi, "uu")
+    .replace(/[āâ]/gi, "aa")
+    .replace(/[ēê]/gi, "ee")
+    .replace(/[īî]/gi, "ii")
+    .replace(/m(?=[bp])/gi, "n")
+    .replace(/\bwa\b/gi, " は ")
+    .replace(/\be\b/gi, " へ ")
+    .replace(/\bo\b/gi, " を ");
+
+  const kana = wanakana
+    .toHiragana(expanded, { IMEMode: false })
+    .replace(/こんにちわ/g, "こんにちは")
+    .replace(/こんばんわ/g, "こんばんは")
+    .replace(/([\u3040-\u309F\u30A0-\u30FF])\s+(?=[\u3040-\u309F\u30A0-\u30FF])/gu, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return {
+    kana,
+    hasLeftoverLatin: /[a-zA-Z]/.test(kana),
+  };
+}
+
+export function prepareJapaneseInput(rawText) {
+  const clean = String(rawText || "").trim();
+  if (!clean) {
+    return { ok: false, convertedFromRomaji: false, queryText: "", error: "Teks masih kosong." };
+  }
+  if (hasJapaneseScript(clean)) {
+    return { ok: true, convertedFromRomaji: false, queryText: clean };
+  }
+
+  const { kana, hasLeftoverLatin } = romajiToJapaneseKana(clean);
+  if (!kana || hasLeftoverLatin || !hasJapaneseScript(kana)) {
+    return {
+      ok: false,
+      convertedFromRomaji: true,
+      queryText: "",
+      error:
+        "Romaji tidak dikenali sebagai bahasa Jepang yang valid. Pastikan arah terjemahan sudah benar (🇯🇵 Jepang → 🇮🇩 Indonesia) atau periksa ejaan romaji (contoh: 'ohayou', 'watashi wa gakusei desu').",
+    };
+  }
+
+  return { ok: true, convertedFromRomaji: true, queryText: kana };
+}
+
 export function isSuspiciousTranslation(sourceText, translated, direction = "id-ja") {
   if (!translated) return true;
-  const trimmed = String(translated).trim();
+  const trimmed = decodeHtmlEntities(translated).trim();
   const low = trimmed.toLowerCase();
   if (!trimmed) return true;
 
@@ -463,6 +526,8 @@ export function isSuspiciousTranslation(sourceText, translated, direction = "id-
     low.includes("mymemory") ||
     low.includes("memori terjemahan") ||
     low.includes("query limit") ||
+    low.includes("no example found") ||
+    /<[^>]+>|https?:\/\//i.test(trimmed) ||
     low === "- kemarilah." ||
     low === "salam"
   ) {
@@ -475,13 +540,13 @@ export function isSuspiciousTranslation(sourceText, translated, direction = "id-
       return true;
     }
   } else {
-    // Terjemahan ke bahasa Indonesia atau English pivot tidak boleh masih berupa aksara Jepang
-    if (hasJapaneseScript(trimmed)) {
+    // Terjemahan ke bahasa Indonesia atau English pivot harus beraksara Latin yang wajar
+    if (hasJapaneseScript(trimmed) || NON_LATIN_GARBAGE_REGEX.test(trimmed)) {
       return true;
     }
   }
 
-  if (low === String(sourceText || "").trim().toLowerCase() && String(sourceText || "").trim().length > 3) {
+  if (low === String(sourceText || "").trim().toLowerCase() && String(sourceText || "").trim().length > 2) {
     return true;
   }
 
@@ -497,7 +562,7 @@ export function extractMyMemoryTranslation(data, sourceText, direction) {
       !isSuspiciousTranslation(sourceText, m.translation, direction)
   );
   if (mtMatch?.translation) {
-    return { text: String(mtMatch.translation).trim(), isMT: true };
+    return { text: decodeHtmlEntities(mtMatch.translation).trim(), isMT: true };
   }
 
   const highQualityMatch = matches.find(
@@ -507,10 +572,10 @@ export function extractMyMemoryTranslation(data, sourceText, direction) {
       !isSuspiciousTranslation(sourceText, m.translation, direction)
   );
   if (highQualityMatch?.translation) {
-    return { text: String(highQualityMatch.translation).trim(), isMT: false };
+    return { text: decodeHtmlEntities(highQualityMatch.translation).trim(), isMT: false };
   }
 
-  const fallbackText = String(data?.responseData?.translatedText || "").trim();
+  const fallbackText = decodeHtmlEntities(data?.responseData?.translatedText || "").trim();
   const fallbackMatch = Number(data?.responseData?.match || 0);
   if (
     fallbackText &&

@@ -5,6 +5,7 @@ import * as wanakana from "wanakana";
 import {
   findCuratedTranslation,
   preprocessIndonesianForApi,
+  prepareJapaneseInput,
   naturalizeJapaneseOutput,
   naturalizeIndonesianOutput,
   isSuspiciousTranslation,
@@ -164,7 +165,30 @@ export async function POST(request) {
     }
 
     const isIdToJa = direction === "id-ja";
-    const queryText = isIdToJa ? preprocessIndonesianForApi(rawText) : rawText;
+    let queryText = rawText;
+    let convertedFromRomaji = false;
+
+    if (isIdToJa) {
+      queryText = preprocessIndonesianForApi(rawText);
+    } else {
+      const prep = prepareJapaneseInput(rawText);
+      if (!prep.ok) {
+        return Response.json({ error: prep.error }, { status: 400 });
+      }
+      queryText = prep.queryText;
+      convertedFromRomaji = prep.convertedFromRomaji;
+
+      if (convertedFromRomaji) {
+        const curatedFromKana = findCuratedTranslation(queryText, "ja-id");
+        if (curatedFromKana) {
+          return Response.json({
+            source: "curated",
+            direction,
+            ...curatedFromKana,
+          });
+        }
+      }
+    }
 
     const translated = await translateReliable(queryText, direction);
     if (!translated) {
@@ -187,13 +211,15 @@ export async function POST(request) {
       });
     }
 
-    const inputRomaji = await toJapaneseRomaji(rawText);
+    const inputRomaji = convertedFromRomaji ? rawText : await toJapaneseRomaji(queryText);
     const variants = naturalizeIndonesianOutput(translated, inputRomaji);
     return Response.json({
       source: "api",
       direction,
       matchedCurated: false,
-      note: inputRomaji
+      note: convertedFromRomaji
+        ? `Romaji dibaca sebagai「${queryText}」 • Disesuaikan ke gaya percakapan Indonesia yang wajar.`
+        : inputRomaji
         ? `Cara baca input: ${inputRomaji} • Disesuaikan ke gaya percakapan Indonesia yang wajar.`
         : "Disesuaikan ke gaya percakapan Indonesia sehari-hari yang wajar.",
       ...variants,
