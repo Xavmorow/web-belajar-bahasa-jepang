@@ -27,7 +27,7 @@
       </div>
 
       <div class="topbar-actions">
-        <div class="topbar-stats">
+        <div id="topbarStats" class="topbar-stats hidden">
           <div class="stat-pill" title="Kata & huruf yang sudah kamu tandai hafal">
             <span class="stat-dot"></span>
             <span id="masteredCount">0</span> Hafal
@@ -137,8 +137,8 @@
       <button class="tab-btn" data-tab="flashcard" type="button">
         <span class="tab-jp">札</span> Flashcard
       </button>
-      <button class="tab-btn" data-tab="quiz" type="button">
-        <span class="tab-jp">試</span> Kuis Kilat
+      <button class="tab-btn is-locked" data-tab="quiz" type="button">
+        <span class="tab-jp">試</span> Kuis Kilat <span id="quizTabLock" class="tab-lock" aria-hidden="true">🔒</span>
       </button>
       <button class="tab-btn" data-tab="jlpt" type="button">
         <span class="tab-jp">認</span> Tes JLPT
@@ -186,7 +186,7 @@
             <div class="example-word" id="detailExampleWord">あめ (ame)</div>
             <div class="example-meaning" id="detailExampleMeaning">Hujan</div>
           </div>
-          <button id="detailMasterBtn" class="btn-outline full-width" type="button">
+          <button id="detailMasterBtn" class="btn-outline full-width hidden" type="button">
             Tandai Sudah Hafal
           </button>
         </aside>
@@ -284,7 +284,7 @@
           <button class="seg-btn" data-deck="kanji-hard" type="button">Kanji Susah</button>
         </div>
         <div class="fc-meta-bar">
-          <label class="toggle-chip">
+          <label id="fcHideMasteredWrap" class="toggle-chip hidden">
             <input type="checkbox" id="fcHideMasteredToggle" checked />
             <span>Lewati yang sudah hafal</span>
           </label>
@@ -314,7 +314,7 @@
         <div class="fc-controls">
           <button id="fcPrevBtn" class="btn-outline" type="button">← Sebelumnya</button>
           <button id="fcShuffleBtn" class="btn-outline" type="button">🔀 Acak</button>
-          <button id="fcKnownBtn" class="btn-primary" type="button">✓ Sudah Hafal</button>
+          <button id="fcKnownBtn" class="btn-primary hidden" type="button">✓ Sudah Hafal</button>
           <button id="fcNextBtn" class="btn-outline" type="button">Berikutnya →</button>
         </div>
       </div>
@@ -323,7 +323,19 @@
     <!-- PANEL 4: QUIZ -->
     <section id="panel-quiz" class="panel">
       <div class="quiz-shell card">
-        <div id="quizSetup" class="quiz-setup">
+        <div id="quizAuthGate" class="quiz-auth-gate">
+          <div class="quiz-lock-badge">🔒 Fitur Khusus Akun</div>
+          <h2>Masuk atau Daftar untuk Mengakses Kuis Kilat</h2>
+          <p>
+            Kuis Kilat dan pencatatan progres skor hanya dapat diakses setelah kamu masuk atau mendaftar akun KanaGo.
+          </p>
+          <div class="quiz-gate-actions">
+            <button id="quizGateLoginBtn" class="btn-primary" type="button">Masuk Sekarang</button>
+            <button id="quizGateSignupBtn" class="btn-outline" type="button">Daftar Akun</button>
+          </div>
+        </div>
+
+        <div id="quizSetup" class="quiz-setup hidden">
           <h2>Uji Kemampuanmu!</h2>
           <p>Pilih materi kuis kilat (10 soal pilihan ganda) untuk melatih ingatanmu.</p>
           <div class="quiz-mode-grid">

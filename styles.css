@@ -314,6 +314,19 @@ input {
   font-weight: 700;
 }
 
+.tab-btn.is-locked {
+  opacity: 0.78;
+}
+
+.tab-btn.is-locked.active {
+  opacity: 1;
+}
+
+.tab-lock {
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
 /* Panels */
 .panel {
   display: none;
@@ -896,6 +909,41 @@ input {
   padding: 2rem;
   max-width: 720px;
   margin: 0 auto;
+}
+
+.quiz-auth-gate {
+  text-align: center;
+  padding: 1.5rem 0.5rem;
+}
+
+.quiz-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 0.9rem;
+}
+
+.quiz-auth-gate h2 {
+  margin: 0 0 0.5rem;
+}
+
+.quiz-auth-gate p {
+  margin: 0 auto 1.4rem;
+  max-width: 48ch;
+  color: var(--text-muted);
+}
+
+.quiz-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
 }
 
 .quiz-setup h2,
@@ -2902,6 +2950,10 @@ input {
 
   #fcKnownBtn {
     order: 4;
+  }
+
+  .fc-controls:has(#fcKnownBtn.hidden) #fcShuffleBtn {
+    grid-column: 1 / -1;
   }
 
   .quiz-options,

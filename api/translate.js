@@ -7,6 +7,8 @@ import {
   preprocessIndonesianForApi,
   naturalizeJapaneseOutput,
   naturalizeIndonesianOutput,
+  isSuspiciousTranslation,
+  extractMyMemoryTranslation,
 } from "../translate-data.js";
 
 const require = createRequire(import.meta.url);
@@ -88,25 +90,7 @@ async function toJapaneseRomaji(jaText) {
   }
 }
 
-function isSuspiciousTranslation(sourceText, translated) {
-  if (!translated) return true;
-  const low = translated.toLowerCase();
-  if (
-    low.includes("googleが") ||
-    low.includes("インドネシア語に翻訳") ||
-    low.includes("mymemory") ||
-    low === "- kemarilah." ||
-    low === "salam"
-  ) {
-    return true;
-  }
-  if (low.trim() === sourceText.trim().toLowerCase() && sourceText.trim().length > 3) {
-    return true;
-  }
-  return false;
-}
-
-async function queryMyMemory(text, langPair) {
+async function queryMyMemory(text, langPair, sourceForValidation, validationDirection) {
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
     text
   )}&langpair=${langPair}&mt=1&de=kanago.app@gmail.com`;
@@ -120,41 +104,41 @@ async function queryMyMemory(text, langPair) {
     throw new Error("Rate limit 429");
   }
 
-  const mtMatch = Array.isArray(data?.matches)
-    ? data.matches.find((m) => m?.["created-by"] === "MT!" && m?.translation)
-    : null;
-
-  if (mtMatch?.translation) {
-    return String(mtMatch.translation).trim();
-  }
-
-  const fallbackText = String(data?.responseData?.translatedText || "").trim();
-  return fallbackText;
+  return extractMyMemoryTranslation(data, sourceForValidation, validationDirection);
 }
 
 async function translateReliable(queryText, direction) {
   const isIdToJa = direction === "id-ja";
   const directPair = isIdToJa ? "id|ja" : "ja|id";
 
-  let direct = "";
+  let direct = { text: "", isMT: false };
   try {
-    direct = await queryMyMemory(queryText, directPair);
+    direct = await queryMyMemory(queryText, directPair, queryText, direction);
   } catch {
-    direct = "";
+    direct = { text: "", isMT: false };
   }
 
-  if (direct && !isSuspiciousTranslation(queryText, direct)) {
-    return direct;
+  if (direct.text && direct.isMT && !isSuspiciousTranslation(queryText, direct.text, direction)) {
+    return direct.text;
   }
 
   // Fallback lewat English pivot MT agar tidak mengambil memori crowdsourced yang rusak
-  const step1 = await queryMyMemory(queryText, isIdToJa ? "id|en" : "ja|en");
-  if (!step1 || isSuspiciousTranslation(queryText, step1)) {
-    if (direct) return direct;
-    throw new Error("Translation unavailable");
+  try {
+    const step1 = await queryMyMemory(queryText, isIdToJa ? "id|en" : "ja|en", queryText, "pivot-en");
+    if (step1.text && !isSuspiciousTranslation(queryText, step1.text, "pivot-en")) {
+      const step2 = await queryMyMemory(step1.text, isIdToJa ? "en|ja" : "en|id", queryText, direction);
+      if (step2.text && !isSuspiciousTranslation(queryText, step2.text, direction)) {
+        return step2.text;
+      }
+    }
+  } catch {
+    // Abaikan jika pivot gagal; pakai hasil direct jika lolos validasi
   }
-  const step2 = await queryMyMemory(step1, isIdToJa ? "en|ja" : "en|id");
-  return step2 || direct;
+
+  if (direct.text && !isSuspiciousTranslation(queryText, direct.text, direction)) {
+    return direct.text;
+  }
+  throw new Error("Translation unavailable");
 }
 
 export async function POST(request) {

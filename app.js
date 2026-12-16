@@ -8,6 +8,8 @@ import {
   preprocessIndonesianForApi,
   naturalizeJapaneseOutput,
   naturalizeIndonesianOutput,
+  isSuspiciousTranslation,
+  extractMyMemoryTranslation,
 } from "./translate-data.js";
 import {
   supabase,
@@ -276,10 +278,11 @@ function loadPersistedState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw);
-    if (Array.isArray(saved.mastered)) {
+    const hasLoginFlag = localStorage.getItem("kanago_was_logged_in") === "1";
+    if (hasLoginFlag && Array.isArray(saved.mastered)) {
       state.mastered = new Set(saved.mastered);
     }
-    if (typeof saved.bestScore === "number") {
+    if (hasLoginFlag && typeof saved.bestScore === "number") {
       state.bestScore = saved.bestScore;
     }
     if (saved.theme === "dark" || saved.theme === "light") {
@@ -301,8 +304,8 @@ function savePersistedState() {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        mastered: Array.from(state.mastered),
-        bestScore: state.bestScore,
+        mastered: state.user ? Array.from(state.mastered) : [],
+        bestScore: state.user ? state.bestScore : 0,
         theme: state.theme,
         jlptName: state.jlptName,
         jlptResults: state.jlptResults,
@@ -393,7 +396,7 @@ function renderKanaGrid() {
     btn.type = "button";
     btn.className = "kana-cell";
     if (idx === state.selectedKanaIndex) btn.classList.add("selected");
-    if (state.mastered.has(id)) btn.classList.add("mastered");
+    if (state.user && state.mastered.has(id)) btn.classList.add("mastered");
 
     btn.innerHTML = `
       <span class="kana-char">${char}</span>
@@ -427,8 +430,13 @@ function renderKanaDetail() {
   document.getElementById("detailExampleMeaning").textContent = item.exId;
 
   const masterBtn = document.getElementById("detailMasterBtn");
-  masterBtn.textContent = mastered ? "✓ Sudah Hafal (Batalkan)" : "Tandai Sudah Hafal";
-  masterBtn.classList.toggle("is-mastered", mastered);
+  if (masterBtn) {
+    masterBtn.classList.toggle("hidden", !state.user);
+    if (state.user) {
+      masterBtn.textContent = mastered ? "✓ Sudah Hafal (Batalkan)" : "Tandai Sudah Hafal";
+      masterBtn.classList.toggle("is-mastered", mastered);
+    }
+  }
 }
 
 // --- VOCAB ---
@@ -488,7 +496,8 @@ function renderVocabGrid() {
   }
 
   filtered.forEach((item) => {
-    const isKnown = state.mastered.has(item.id);
+    const canMaster = Boolean(state.user);
+    const isKnown = canMaster && state.mastered.has(item.id);
     const toneLabel = TONE_LABELS[item.tone] || "Umum";
     const card = document.createElement("article");
     card.className = "vocab-card";
@@ -504,24 +513,32 @@ function renderVocabGrid() {
       <div class="vocab-romaji">${item.romaji}</div>
       <div class="vocab-meaning">${item.idText}</div>
       <p class="vocab-note">${item.note}</p>
-      <div class="vocab-actions">
+      ${
+        canMaster
+          ? `<div class="vocab-actions">
         <button class="btn-outline ${isKnown ? "is-mastered" : ""}" type="button">
           ${isKnown ? "✓ Hafal" : "Tandai Hafal"}
         </button>
-      </div>
+      </div>`
+          : ""
+      }
     `;
 
     card.querySelector(".speak-btn").addEventListener("click", () => speakJapanese(item.jp));
-    card.querySelector(".btn-outline").addEventListener("click", () => {
-      toggleMastered(item.id);
-      renderVocabGrid();
-    });
+    const masterActionBtn = card.querySelector(".vocab-actions .btn-outline");
+    if (masterActionBtn) {
+      masterActionBtn.addEventListener("click", () => {
+        toggleMastered(item.id);
+        renderVocabGrid();
+      });
+    }
 
     grid.appendChild(card);
   });
 }
 
 function toggleMastered(id) {
+  if (!state.user) return;
   if (state.mastered.has(id)) {
     state.mastered.delete(id);
   } else {
@@ -610,7 +627,8 @@ function renderGrammarGrid() {
   }
 
   filtered.forEach((item) => {
-    const isKnown = state.mastered.has(item.id);
+    const canMaster = Boolean(state.user);
+    const isKnown = canMaster && state.mastered.has(item.id);
     const levelLabel = LEVEL_LABELS[item.level] || "Umum";
     const card = document.createElement("article");
     card.className = "grammar-card";
@@ -639,19 +657,26 @@ function renderGrammarGrid() {
         <div class="grammar-ex-romaji">${item.exampleRomaji}</div>
         <div class="grammar-ex-id">${item.exampleId}</div>
       </div>
-      <div class="vocab-actions">
+      ${
+        canMaster
+          ? `<div class="vocab-actions">
         <button class="btn-outline ${isKnown ? "is-mastered" : ""}" type="button">
           ${isKnown ? "✓ Paham" : "Tandai Paham"}
         </button>
-      </div>
+      </div>`
+          : ""
+      }
     `;
 
     card.querySelector(".speak-top-btn").addEventListener("click", () => speakJapanese(item.exampleJp));
     card.querySelector(".speak-ex-btn").addEventListener("click", () => speakJapanese(item.exampleJp));
-    card.querySelector(".btn-outline").addEventListener("click", () => {
-      toggleMastered(item.id);
-      renderGrammarGrid();
-    });
+    const masterActionBtn = card.querySelector(".vocab-actions .btn-outline");
+    if (masterActionBtn) {
+      masterActionBtn.addEventListener("click", () => {
+        toggleMastered(item.id);
+        renderGrammarGrid();
+      });
+    }
 
     grid.appendChild(card);
   });
@@ -739,7 +764,8 @@ function renderKanjiGrid() {
   }
 
   filtered.forEach((item) => {
-    const isKnown = state.mastered.has(item.id);
+    const canMaster = Boolean(state.user);
+    const isKnown = canMaster && state.mastered.has(item.id);
     const levelLabel = KANJI_LEVEL_LABELS[item.level] || "Dasar";
     const card = document.createElement("article");
     card.className = "kanji-card";
@@ -782,19 +808,26 @@ function renderKanjiGrid() {
         <div class="grammar-ex-romaji">${item.exampleRomaji}</div>
         <div class="grammar-ex-id">${item.exampleId}</div>
       </div>
-      <div class="vocab-actions">
+      ${
+        canMaster
+          ? `<div class="vocab-actions">
         <button class="btn-outline ${isKnown ? "is-mastered" : ""}" type="button">
           ${isKnown ? "✓ Hafal" : "Tandai Hafal"}
         </button>
-      </div>
+      </div>`
+          : ""
+      }
     `;
 
     card.querySelector(".speak-top-btn").addEventListener("click", () => speakJapanese(item.speakWord));
     card.querySelector(".speak-ex-btn").addEventListener("click", () => speakJapanese(item.speakWord));
-    card.querySelector(".btn-outline").addEventListener("click", () => {
-      toggleMastered(item.id);
-      renderKanjiGrid();
-    });
+    const masterActionBtn = card.querySelector(".vocab-actions .btn-outline");
+    if (masterActionBtn) {
+      masterActionBtn.addEventListener("click", () => {
+        toggleMastered(item.id);
+        renderKanjiGrid();
+      });
+    }
 
     grid.appendChild(card);
   });
@@ -857,7 +890,7 @@ function buildFlashcardDeck(deckName, shuffle = false) {
   }
 
   state.flashcardItems = shuffle ? shuffleArray(items) : items;
-  if (state.flashcardHideMastered) {
+  if (state.user && state.flashcardHideMastered) {
     state.flashcardItems = state.flashcardItems.filter((it) => !state.mastered.has(it.id));
   }
   state.flashcardIndex = 0;
@@ -865,6 +898,7 @@ function buildFlashcardDeck(deckName, shuffle = false) {
 }
 
 function markMastered(id) {
+  if (!state.user) return;
   if (state.mastered.has(id)) return;
   state.mastered.add(id);
   savePersistedState();
@@ -874,6 +908,10 @@ function markMastered(id) {
 function renderFlashcard() {
   const cardEl = document.getElementById("flashcard");
   cardEl.classList.remove("flipped");
+
+  const isAuthed = Boolean(state.user);
+  const hideMasteredWrap = document.getElementById("fcHideMasteredWrap");
+  if (hideMasteredWrap) hideMasteredWrap.classList.toggle("hidden", !isAuthed);
 
   const knownBtn = document.getElementById("fcKnownBtn");
   const prevBtn = document.getElementById("fcPrevBtn");
@@ -899,6 +937,7 @@ function renderFlashcard() {
     document.getElementById("fcBackNote").textContent = "";
     knownBtn.disabled = true;
     knownBtn.textContent = "✓ Semua Hafal";
+    knownBtn.classList.toggle("hidden", !isAuthed);
     prevBtn.disabled = true;
     nextBtn.disabled = true;
     shuffleBtn.disabled = true;
@@ -924,8 +963,8 @@ function renderFlashcard() {
   document.getElementById("fcBackMeaning").textContent = item.meaning;
   document.getElementById("fcBackNote").textContent = item.note;
 
-  const isKnown = state.mastered.has(item.id);
-  if (badgeEl) badgeEl.classList.toggle("hidden", !isKnown);
+  const isKnown = isAuthed && state.mastered.has(item.id);
+  if (badgeEl) badgeEl.classList.toggle("hidden", !isAuthed || !isKnown);
   if (isKnown) {
     knownBtn.textContent = "↺ Batalkan Hafal";
     knownBtn.className = "btn-outline is-mastered";
@@ -933,10 +972,45 @@ function renderFlashcard() {
     knownBtn.textContent = "✓ Tandai Hafal";
     knownBtn.className = "btn-primary";
   }
+  knownBtn.classList.toggle("hidden", !isAuthed);
 }
 
 // --- QUIZ ---
+function renderQuizAuthState() {
+  const isAuthed = Boolean(state.user);
+  const gateEl = document.getElementById("quizAuthGate");
+  const setupEl = document.getElementById("quizSetup");
+  const activeEl = document.getElementById("quizActive");
+  const resultEl = document.getElementById("quizResult");
+  const quizTabBtn = document.querySelector('.tab-btn[data-tab="quiz"]');
+  const quizTabLock = document.getElementById("quizTabLock");
+
+  quizTabBtn?.classList.toggle("is-locked", !isAuthed);
+  quizTabLock?.classList.toggle("hidden", isAuthed);
+
+  if (!isAuthed) {
+    gateEl?.classList.remove("hidden");
+    setupEl?.classList.add("hidden");
+    activeEl?.classList.add("hidden");
+    resultEl?.classList.add("hidden");
+    return;
+  }
+
+  gateEl?.classList.add("hidden");
+  const inProgressOrDone =
+    (activeEl && !activeEl.classList.contains("hidden")) ||
+    (resultEl && !resultEl.classList.contains("hidden"));
+  if (!inProgressOrDone) {
+    setupEl?.classList.remove("hidden");
+  }
+}
+
 function startQuiz(mode) {
+  if (!state.user) {
+    renderQuizAuthState();
+    openAuthModal("login");
+    return;
+  }
   state.quiz.mode = mode;
   state.quiz.current = 0;
   state.quiz.score = 0;
@@ -1039,7 +1113,7 @@ function renderQuizQuestion() {
 }
 
 function handleQuizAnswer(clickedBtn, selected) {
-  if (state.quiz.locked) return;
+  if (!state.user || state.quiz.locked) return;
   state.quiz.locked = true;
 
   const q = state.quiz.questions[state.quiz.current];
@@ -1081,6 +1155,7 @@ function handleQuizAnswer(clickedBtn, selected) {
 }
 
 function showQuizResult() {
+  if (!state.user) return;
   const total = state.quiz.questions.length;
   const percent = Math.round((state.quiz.score / total) * 100);
 
@@ -1249,6 +1324,8 @@ function activateTab(tabName) {
   if (targetPanel) targetPanel.classList.add("active");
   if (tabName === "flashcard") {
     buildFlashcardDeck(state.flashcardDeck, false);
+  } else if (tabName === "quiz") {
+    renderQuizAuthState();
   }
 }
 
@@ -1292,6 +1369,10 @@ function initEvents() {
   });
 
   document.getElementById("detailMasterBtn").addEventListener("click", () => {
+    if (!state.user) {
+      openAuthModal("login");
+      return;
+    }
     const item = flatKana[state.selectedKanaIndex] || flatKana[0];
     toggleMastered(getKanaId(item, state.kanaMode));
     renderKanaGrid();
@@ -1419,6 +1500,10 @@ function initEvents() {
   });
 
   document.getElementById("fcKnownBtn").addEventListener("click", () => {
+    if (!state.user) {
+      openAuthModal("login");
+      return;
+    }
     const item = state.flashcardItems[state.flashcardIndex];
     if (!item) return;
 
@@ -1463,6 +1548,9 @@ function initEvents() {
   });
 
   // Quiz
+  document.getElementById("quizGateLoginBtn")?.addEventListener("click", () => openAuthModal("login"));
+  document.getElementById("quizGateSignupBtn")?.addEventListener("click", () => openAuthModal("signup"));
+
   document.querySelectorAll("[data-quiz]").forEach((btn) => {
     btn.addEventListener("click", () => startQuiz(btn.dataset.quiz));
   });
@@ -1477,6 +1565,10 @@ function initEvents() {
   });
 
   document.getElementById("quizChangeBtn").addEventListener("click", () => {
+    if (!state.user) {
+      renderQuizAuthState();
+      return;
+    }
     document.getElementById("quizResult").classList.add("hidden");
     document.getElementById("quizSetup").classList.remove("hidden");
   });
@@ -1709,26 +1801,46 @@ async function copyTranslateResult(text, btn) {
   }
 }
 
-async function queryMyMemoryClient(text, pair) {
+async function queryMyMemoryClient(text, pair, sourceForValidation, validationDirection) {
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${pair}&mt=1&de=kanago.app@gmail.com`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Status ${res.status}`);
   const data = await res.json();
-  const mt = Array.isArray(data?.matches)
-    ? data.matches.find((m) => m?.["created-by"] === "MT!" && m?.translation)
-    : null;
-  return String(mt?.translation || data?.responseData?.translatedText || "").trim();
+  return extractMyMemoryTranslation(data, sourceForValidation, validationDirection);
 }
 
 async function translateFallbackDirect(text, direction) {
   const isIdToJa = direction === "id-ja";
   const queryText = isIdToJa ? preprocessIndonesianForApi(text) : text;
-  let translated = await queryMyMemoryClient(queryText, isIdToJa ? "id|ja" : "ja|id");
-  if (!translated || translated.toLowerCase().includes("googleが")) {
-    const en = await queryMyMemoryClient(queryText, isIdToJa ? "id|en" : "ja|en");
-    if (en) translated = await queryMyMemoryClient(en, isIdToJa ? "en|ja" : "en|id");
+
+  let direct = { text: "", isMT: false };
+  try {
+    direct = await queryMyMemoryClient(queryText, isIdToJa ? "id|ja" : "ja|id", queryText, direction);
+  } catch {
+    direct = { text: "", isMT: false };
   }
-  if (!translated) throw new Error("Hasil terjemahan kosong");
+
+  let translated = "";
+  if (direct.text && direct.isMT && !isSuspiciousTranslation(queryText, direct.text, direction)) {
+    translated = direct.text;
+  } else {
+    try {
+      const en = await queryMyMemoryClient(queryText, isIdToJa ? "id|en" : "ja|en", queryText, "pivot-en");
+      if (en.text && !isSuspiciousTranslation(queryText, en.text, "pivot-en")) {
+        const pivoted = await queryMyMemoryClient(en.text, isIdToJa ? "en|ja" : "en|id", queryText, direction);
+        if (pivoted.text && !isSuspiciousTranslation(queryText, pivoted.text, direction)) {
+          translated = pivoted.text;
+        }
+      }
+    } catch {
+      // Abaikan jika pivot gagal
+    }
+    if (!translated && direct.text && !isSuspiciousTranslation(queryText, direct.text, direction)) {
+      translated = direct.text;
+    }
+  }
+
+  if (!translated) throw new Error("Hasil terjemahan tidak valid");
 
   if (isIdToJa) {
     const prelim = naturalizeJapaneseOutput(translated);
@@ -2433,6 +2545,13 @@ async function resetClientAuthState() {
   state.jlptName = "";
   state.jlptResults = {};
   state.jlptHistory = [];
+  state.quiz = {
+    mode: "hiragana",
+    questions: [],
+    current: 0,
+    score: 0,
+    locked: false,
+  };
   try {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem("kanago_was_logged_in");
@@ -2503,12 +2622,15 @@ function renderAuthUI() {
   const menuWrap = document.getElementById("userMenuWrap");
   const guestHero = document.getElementById("guestHeroCard");
   const welcomeCard = document.getElementById("welcomeCard");
+  const topbarStats = document.getElementById("topbarStats");
 
   if (!state.user) {
     openBtn.classList.remove("hidden");
     menuWrap.classList.add("hidden");
     guestHero?.classList.remove("hidden");
     welcomeCard?.classList.add("hidden");
+    topbarStats?.classList.add("hidden");
+    renderQuizAuthState();
     return;
   }
 
@@ -2532,6 +2654,8 @@ function renderAuthUI() {
   menuWrap.classList.remove("hidden");
   guestHero?.classList.add("hidden");
   welcomeCard?.classList.remove("hidden");
+  topbarStats?.classList.remove("hidden");
+  renderQuizAuthState();
 }
 
 function renderJlptHistory() {
@@ -2624,6 +2748,12 @@ async function handleUserSignedIn(user) {
     // Abaikan
   }
   renderAuthUI();
+  renderKanaGrid();
+  renderKanaDetail();
+  renderVocabGrid();
+  renderGrammarGrid();
+  renderKanjiGrid();
+  buildFlashcardDeck(state.flashcardDeck, false);
 
   try {
     const cloud = await fetchUserCloudData(user.id);
@@ -2727,6 +2857,8 @@ async function hydrateFromSupabase() {
   supabase.auth.onAuthStateChange((_event, session) => {
     if (session?.user) {
       handleUserSignedIn(session.user);
+    } else if (state.user) {
+      resetClientAuthState();
     } else {
       state.user = null;
       state.jlptHistory = [];
