@@ -1,3 +1,4 @@
+import { KANA_DATA, KANA_GROUPS } from "./kana-data.js";
 import { GRAMMAR_DATA, GRAMMAR_TIPS } from "./grammar-data.js";
 import { KANJI_DATA, KANJI_TIPS } from "./kanji-data.js";
 import { JLPT_EXAMS } from "./jlpt-data.js";
@@ -28,81 +29,13 @@ import {
   fetchLearningCatalogFromDb,
 } from "./supabase-client.js";
 
-// Data dasar 46 Hiragana & Katakana (posisi null menjaga kolom gojuon a-i-u-e-o rapi)
-const KANA_DATA = [
-  { h: "あ", k: "ア", r: "a", tip: "Dibaca terbuka seperti 'a' pada kata 'apa'.", ex: "あめ (ame)", exId: "Hujan", mh: "Bayangkan apel ('a') bertangkai dengan lengkungan di bawah.", mk: "Mirip kapak ('axe') atau huruf 'A' miring ke kiri." },
-  { h: "い", k: "イ", r: "i", tip: "Dibaca jelas seperti 'i' pada kata 'ibu'.", ex: "いぬ (inu)", exId: "Anjing", mh: "Dua ikan ('i') berenang berdampingan: satu panjang, satu pendek.", mk: "Seperti tiang berdiri dengan atap kecil miring (huruf 'I')." },
-  { h: "う", k: "ウ", r: "u", tip: "Bibir lebih santai daripada 'u' Indonesia.", ex: "うみ (umi)", exId: "Laut", mh: "Seperti orang membungkuk terkena pukulan ('uh!').", mk: "Mirip mulut burung/ember terbuka ke bawah ('u')." },
-  { h: "え", k: "エ", r: "e", tip: "Dibaca seperti 'e' pada kata 'ekor'.", ex: "えき (eki)", exId: "Stasiun", mh: "Seperti burung eksotis sedang melangkah ke depan.", mk: "Seperti balok besi berbentuk huruf 'I' kapital (Ingat: 'Engineering')." },
-  { h: "お", k: "オ", r: "o", tip: "Dibaca bulat seperti 'o' pada kata 'obat'.", ex: "おちゃ (ocha)", exId: "Teh", mh: "Mirip lapangan golf dengan bola 'o' dan bendera kecil di kanan.", mk: "Seperti tanda tambah plus tiang miring ('Oke!')." },
-
-  { h: "か", k: "カ", r: "ka", tip: "Gabungan konsonan 'k' + vokal 'a'.", ex: "かさ (kasa)", exId: "Payung", mh: "Seperti pisau memotong kayu ('ka') dengan serpihan kecil.", mk: "Bentuk sudut tajamnya sama persis dengan Hiragana か tanpa garis kecil." },
-  { h: "き", k: "キ", r: "ki", tip: "Dibaca seperti 'ki' pada 'kita'.", ex: "き (ki)", exId: "Pohon", mh: "Mirip kunci ('key') bergigi dua di atas dan pegangan bulat di bawah.", mk: "Sama seperti bagian atas Hiragana き: batang kunci dengan dua gigi." },
-  { h: "く", k: "ク", r: "ku", tip: "Dibaca singkat seperti 'ku' pada 'kuda'.", ex: "くつ (kutsu)", exId: "Sepatu", mh: "Seperti paruh burung berkicau 'ku-ku!'.", mk: "Seperti ekor/sayap kumbang atau huruf '7' bersudut." },
-  { h: "け", k: "ケ", r: "ke", tip: "Dibaca seperti 'ke' pada 'kelas' (e tegas).", ex: "けさ (kesa)", exId: "Tadi pagi", mh: "Mirip tong kayu ('keg') dengan dua papan tegak.", mk: "Mirip huruf 'K' yang terbalik/miring ke kiri." },
-  { h: "こ", k: "コ", r: "ko", tip: "Dibaca seperti 'ko' pada 'kopi'.", ex: "こども (kodomo)", exId: "Anak-anak", mh: "Dua garis melengkung seperti dua cacing ('ko') berhadapan.", mk: "Seperti sudut kotak ('ko-tak') terbuka ke kiri." },
-
-  { h: "さ", k: "サ", r: "sa", tip: "Dibaca ringan seperti 'sa' pada 'saya'.", ex: "さくら (sakura)", exId: "Bunga sakura", mh: "Mirip wajah tersenyum miring atau huruf き dengan satu garis saja.", mk: "Seperti pagar/sabit ('sa') dengan dua tiang vertikal dan satu palang." },
-  { h: "し", k: "シ", r: "shi", tip: "Bukan 'si', melainkan lembut seperti 'syi' (she).", ex: "しろ (shiro)", exId: "Putih", mh: "Seperti kail pancing ('fishing' = shi).", mk: "Dua titik + garis sapuan ke kanan atas seperti wajah tersenyum ('she smiles')." },
-  { h: "す", k: "ス", r: "su", tip: "Vokal 'u' sering terdengar sangat tipis di akhir kata.", ex: "すし (sushi)", exId: "Sushi", mh: "Seperti mi gulung yang berputar ('su-shi') di sumpit.", mk: "Seperti seseorang sedang berseluncur ski ('su')." },
-  { h: "せ", k: "セ", r: "se", tip: "Dibaca seperti 'se' pada 'senin' (e tegas).", ex: "せかい (sekai)", exId: "Dunia", mh: "Seperti mulut lebar sedang berkata 'seee!'.", mk: "Mirip Hiragana せ versi garis lurus bersudut." },
-  { h: "そ", k: "ソ", r: "so", tip: "Dibaca seperti 'so' pada 'sore'.", ex: "そら (sora)", exId: "Langit", mh: "Satu garis zig-zag seperti benang jahit ('sew' / so).", mk: "Satu titik miring + satu garis panjang turun dari atas (seperti jarum miring)." },
-
-  { h: "た", k: "タ", r: "ta", tip: "Dibaca seperti 'ta' pada 'tangan'.", ex: "たまご (tamago)", exId: "Telur", mh: "Jelas terlihat seperti huruf 't' + 'a' kecil di sampingnya.", mk: "Seperti tablet/tanda salib miring di dalam sudut." },
-  { h: "ち", k: "チ", r: "chi", tip: "Dibaca seperti 'ci' pada 'cinta'.", ex: "ちず (chizu)", exId: "Peta", mh: "Mirip angka '5' yang melengkung ('chi-lima').", mk: "Seperti pemandu sorak ('cheer') merentangkan tangan." },
-  { h: "つ", k: "ツ", r: "tsu", tip: "Gabungan 't' + 's' cepat, seperti 'tsu'.", ex: "つき (tsuki)", exId: "Bulan", mh: "Seperti ombak besar tsunami ('tsu-nami') yang menggulung.", mk: "Dua titik di atas + garis menyapu ke bawah kiri (beda dengan シ!)." },
-  { h: "て", k: "テ", r: "te", tip: "Dibaca seperti 'te' pada 'teh'.", ex: "てがみ (tegami)", exId: "Surat", mh: "Mirip huruf 'T' dengan ekor melengkung ke kanan.", mk: "Mirip tiang telepon ('te-lepon') dengan dua palang di atas." },
-  { h: "と", k: "ト", r: "to", tip: "Dibaca seperti 'to' pada 'toko'.", ex: "とけい (tokei)", exId: "Jam", mh: "Seperti jari kaki ('toe') tertusuk duri kecil di atas.", mk: "Seperti tiang totem ('to-tem') dengan satu cabang ke kanan." },
-
-  { h: "な", k: "ナ", r: "na", tip: "Dibaca seperti 'na' pada 'nama'.", ex: "なつ (natsu)", exId: "Musim panas", mh: "Seperti salib kecil dan simpul tali ('na-t') di kanan bawah.", mk: "Seperti salib/pisau sederhana ('na-if')." },
-  { h: "に", k: "ニ", r: "ni", tip: "Dibaca seperti 'ni' pada 'nilai'.", ex: "にほん (nihon)", exId: "Jepang", mh: "Garis tegak di kiri + dua garis di kanan (lutut = 'knee').", mk: "Dua garis sejajar berarti angka dua ('ni' dalam bahasa Jepang!)." },
-  { h: "ぬ", k: "ヌ", r: "nu", tip: "Dibaca seperti 'nu' pada 'nusa'.", ex: "ぬの (nuno)", exId: "Kain", mh: "Seperti mi ('noodles') yang terikat simpul di ujungnya.", mk: "Seperti sumpit menyilang memegang mi ('noodles')." },
-  { h: "ね", k: "ネ", r: "ne", tip: "Dibaca seperti 'ne' pada 'nenek'.", ex: "ねこ (neko)", exId: "Kucing", mh: "Seperti kucing ('neko') yang ekornya melingkar di kanan.", mk: "Seperti tiang gantungan baju atau sarang ('nest') burung." },
-  { h: "の", k: "ノ", r: "no", tip: "Sering dipakai sebagai partikel kepemilikan.", ex: "のり (nori)", exId: "Rumput laut", mh: "Mirip simbol dilarang/lingkaran spiral ('No!').", mk: "Satu garis miring sederhana seperti tanda coret ('no')." },
-
-  { h: "は", k: "ハ", r: "ha", tip: "Sebagai partikel kalimat, は dibaca 'wa'.", ex: "はな (hana)", exId: "Bunga", mh: "Terlihat seperti huruf 'H' + 'a' kecil dengan simpul di bawah.", mk: "Seperti dua daun kumis atau rumah beratap terbuka ('ha-ha!')." },
-  { h: "ひ", k: "ヒ", r: "hi", tip: "Dibaca lembut dengan hembusan napas.", ex: "ひと (hito)", exId: "Orang", mh: "Seperti senyuman lebar tertawa 'hi-hi-hi!'.", mk: "Seperti huruf 'h' tanpa garis atas atau kursi lipat." },
-  { h: "ふ", k: "フ", r: "fu", tip: "Di antara 'hu' dan 'fu' tanpa menggigit bibir.", ex: "ふゆ (fuyu)", exId: "Musim dingin", mh: "Seperti puncak Gunung Fuji dengan dua awan di sampingnya.", mk: "Seperti lereng satu sisi Gunung Fuji atau bumerang ('fu')." },
-  { h: "へ", k: "ヘ", r: "he", tip: "Sebagai partikel arah, へ dibaca 'e'.", ex: "へや (heya)", exId: "Kamar", mh: "Seperti atap gunung yang menunjuk ke atas ('he-aven').", mk: "Bentuknya hampir identik dengan Hiragana へ, hanya lebih tajam." },
-  { h: "ほ", k: "ホ", r: "ho", tip: "Dibaca seperti 'ho' pada 'hobi'.", ex: "ほし (hoshi)", exId: "Bintang", mh: "Seperti は tapi pakai topi tambahan di atas ('ho-ho-ho').", mk: "Seperti pohon natal/salib dengan dua kaki di bawah ('ho-ly')." },
-
-  { h: "ま", k: "マ", r: "ma", tip: "Dibaca seperti 'ma' pada 'makan'.", ex: "まど (mado)", exId: "Jendela", mh: "Seperti mama menggendong bayi dengan dua garis mendatar.", mk: "Seperti sudut siku atau masker wajah ('ma-sk') miring." },
-  { h: "み", k: "ミ", r: "mi", tip: "Dibaca seperti 'mi' pada 'minum'.", ex: "みず (mizu)", exId: "Air", mh: "Mirip angka '21' yang tersambung ('21 = umur dewasa/me').", mk: "Tiga garis miring sejajar seperti tiga helai mi ('mi')." },
-  { h: "む", k: "ム", r: "mu", tip: "Dibaca seperti 'mu' pada 'muda'.", ex: "むし (mushi)", exId: "Serangga", mh: "Seperti wajah sapi bertanduk yang melenguh 'muuu!'.", mk: "Seperti segitiga hidung sapi atau gunung tanpa alas." },
-  { h: "め", k: "メ", r: "me", tip: "Dibaca seperti 'me' pada 'meja'.", ex: "め (me)", exId: "Mata", mh: "Mirip ぬ tapi tanpa simpul di ujung — bentuk bola mata ('me').", mk: "Seperti tanda silang 'X' pada bekas luka atau mata bajak laut." },
-  { h: "も", k: "モ", r: "mo", tip: "Dibaca seperti 'mo' pada 'mobil'.", ex: "もり (mori)", exId: "Hutan", mh: "Seperti kail pancing し dengan dua umpan lebih banyak ('more').", mk: "Seperti huruf 'E' tanpa garis kiri atas (ingat Hiragana も)." },
-
-  { h: "や", k: "ヤ", r: "ya", tip: "Dibaca seperti 'ya' pada 'yakin'.", ex: "やま (yama)", exId: "Gunung", mh: "Seperti kepala yak dengan dua tanduk kecil di atas.", mk: "Sama seperti bagian utama Hiragana や versi bersudut tajam." },
-  null,
-  { h: "ゆ", k: "ユ", r: "yu", tip: "Dibaca seperti 'yu' pada 'yunani'.", ex: "ゆき (yuki)", exId: "Salju", mh: "Seperti ikan unik berenang dalam satu tarikan lengkung.", mk: "Seperti periskop kapal selam ('U-boat' = yu)." },
-  null,
-  { h: "よ", k: "ヨ", r: "yo", tip: "Dibaca seperti 'yo' pada 'yoyo'.", ex: "よる (yoru)", exId: "Malam", mh: "Seperti tali yoyo yang menggantung dengan simpul di bawah.", mk: "Seperti huruf 'E' menghadap ke kiri ('yo!')." },
-
-  { h: "ら", k: "ラ", r: "ra", tip: "'r' Jepang ringan, sentuh langit-langit sekali.", ex: "らいねん (rainen)", exId: "Tahun depan", mh: "Seperti kelinci ('rabbit') duduk telinganya naik ke atas.", mk: "Seperti kursi santai ('ra-lax') dengan atap di atas." },
-  { h: "り", k: "リ", r: "ri", tip: "'r' ringan di antara R dan L.", ex: "りんご (ringo)", exId: "Apel", mh: "Dua helai rumput/pita ('ribbon') berdiri sejajar.", mk: "Sama seperti Hiragana り, garis kanan lurus turun lebih panjang." },
-  { h: "る", k: "ル", r: "ru", tip: "Banyak kata kerja berakhir dengan る.", ex: "るす (rusu)", exId: "Tidak di rumah", mh: "Angka '3' dengan simpul lingkaran di ekornya ('ru-te').", mk: "Dua garis terpisah seperti akar pohon ('roots' = ru)." },
-  { h: "れ", k: "レ", r: "re", tip: "Dibaca seperti 're' pada 'rekan'.", ex: "れきし (rekishi)", exId: "Sejarah", mh: "Seperti orang bersujud lalu melesat naik ke kanan.", mk: "Seperti huruf 'L' atau pisau tajam ('ra-zor')." },
-  { h: "ろ", k: "ロ", r: "ro", tip: "Dibaca seperti 'ro' pada 'roti'.", ex: "ろく (roku)", exId: "Angka enam", mh: "Angka '3' polos tanpa lingkaran (ru tanpa simpul = ro).", mk: "Kotak persegi tertutup seperti robot ('ro-bot') atau mulut." },
-
-  { h: "わ", k: "ワ", r: "wa", tip: "Dibaca seperti 'wa' pada 'warna'.", ex: "わたし (watashi)", exId: "Saya", mh: "Seperti angsa putih ('swan') dengan sayap melengkung.", mk: "Seperti gelas anggur ('wine' = wa) tanpa alas." },
-  null,
-  null,
-  null,
-  { h: "を", k: "ヲ", r: "wo", tip: "Partikel objek; umumnya dilafalkan 'o'.", ex: "ほんをよむ", exId: "Membaca buku", mh: "Seperti orang melompat ke kolam huruf 'c' ('whoa!').", mk: "Seperti huruf フ dengan garis tengah tambahan." },
-
-  { h: "ん", k: "ン", r: "n", tip: "Satu-satunya konsonan berdiri sendiri; tidak pernah di awal kata.", ex: "にほん (nihon)", exId: "Jepang", mh: "Persis terlihat seperti huruf kecil 'n' tulisan tangan.", mk: "Satu titik + garis naik dari bawah ke kanan atas (beda dengan ソ!)." },
-  null,
-  null,
-  null,
-  null,
-];
-
 const TIPS_STRATEGIES = [
-  { num: "01", title: "Cicil 1 Baris (5 Huruf) per Hari", desc: "Fokus hafal berurutan per baris (a-i-u-e-o, lalu ka-ki-ku-ke-ko). Dalam 10 hari semua 46 huruf dasar sudah tuntas." },
+  { num: "01", title: "Cicil 1 Baris (5 Huruf) per Hari", desc: "Fokus hafal berurutan per baris (a-i-u-e-o, ka-ki-ku-ke-ko). Setelah 46 huruf dasar tuntas, lanjutkan ke Dakuon (゛), Handakuon (゜), dan Yōon (ゃ/ゅ/ょ)." },
   { num: "02", title: "Pakai Asosiasi Gambar (Mnemonik)", desc: "Hubungkan bentuk huruf dengan benda yang akrab, misalnya し seperti kail pancing atau ロ seperti kepala robot." },
   { num: "03", title: "Ucapkan Sambil Menulis", desc: "Tulis huruf di kertas/udara 5 kali sambil menekan tombol suara agar memori visual, motorik, dan audio bekerja bersamaan." },
   { num: "04", title: "Aktifkan 'Sembunyikan Romaji'", desc: "Setelah merasa hafal 2–3 baris, nyalakan mode Sembunyikan Romaji di tab Huruf Kana lalu uji lewat Kuis Kilat." },
-  { num: "05", title: "Pahami Fungsi Hiragana vs Katakana", desc: "Hiragana (lengkung) dipakai untuk kata asli Jepang & partikel; Katakana (tajam) dipakai untuk kata serapan asing seperti コピ (kopi) & ホテル (hotel)." },
+  { num: "05", title: "Pahami Fungsi Hiragana vs Katakana", desc: "Hiragana (lengkung) dipakai untuk kata asli Jepang & partikel; Katakana (tajam) dipakai untuk kata serapan asing seperti コーヒー (kopi) & ホテル (hotel)." },
+  { num: "06", title: "Kuasai Tenten (゛), Maru (゜), & Yōon", desc: "Tenten (゛) mengubah k/s/t/h menjadi g/z/d/b; Maru (゜) mengubah h menjadi p; sedangkan huruf berakhiran 'i' + ゃ/ゅ/ょ kecil membentuk bunyi gabungan seperti きゃ (kya)." },
 ];
 
 const SIMILAR_KANA = [
@@ -153,6 +86,18 @@ const SIMILAR_KANA = [
     title: "る (ru) vs ろ (ro)",
     clue: "Keduanya mirip angka '3'. Ingat: る (ru) memakai 'roda/simpul' di bawah, sedangkan ろ (ro) polos tanpa simpul.",
     items: [{ ch: "る", r: "ru" }, { ch: "ろ", r: "ro" }],
+  },
+  {
+    type: "hiragana",
+    title: "じ (ji) vs ぢ (di) & ず (zu) vs づ (du)",
+    clue: "Keduanya berbunyi sama ('ji' dan 'zu'), tetapi じ/ず dipakai pada hampir semua kata, sedangkan ぢ/づ hanya dipakai pada kata majemuk atau pengulangan bunyi (misal はなぢ, つづく).",
+    items: [{ ch: "じ", r: "ji" }, { ch: "ぢ", r: "ji (di)" }, { ch: "ず", r: "zu" }, { ch: "づ", r: "zu (du)" }],
+  },
+  {
+    type: "hiragana",
+    title: "ば (ba) vs ぱ (pa) — Tenten (゛) vs Maru (゜)",
+    clue: "Tenten (゛) menghasilkan bunyi bersuara 'B' (ば ba, び bi, ぶ bu, べ be, ぼ bo), sedangkan lingkaran kecil Maru (゜) menghasilkan bunyi 'P' (ぱ pa, ぴ pi, ぷ pu, ぺ pe, ぽ po).",
+    items: [{ ch: "ば", r: "ba" }, { ch: "ぱ", r: "pa" }, { ch: "バ", r: "ba" }, { ch: "パ", r: "pa" }],
   },
 ];
 
@@ -218,8 +163,9 @@ const STORAGE_KEY = "kanago_state_v1";
 
 const state = {
   kanaMode: "hiragana",
+  kanaGroup: "all",
   hideRomaji: false,
-  selectedKanaIndex: 0,
+  selectedKanaKey: "a",
   vocabCategory: "Semua",
   vocabTone: "all",
   vocabSearch: "",
@@ -267,7 +213,6 @@ const state = {
   },
 };
 
-const flatKana = KANA_DATA.filter(Boolean);
 let vocabList = [...VOCAB_DATA];
 let grammarList = [...GRAMMAR_DATA];
 let kanjiList = [...KANJI_DATA];
@@ -356,8 +301,34 @@ function shuffleArray(arr) {
   return copy;
 }
 
+function getKanaKey(item) {
+  return item.id || item.r;
+}
+
 function getKanaId(item, mode) {
-  return `${mode}:${item.r}`;
+  return `${mode}:${getKanaKey(item)}`;
+}
+
+function getKanaChar(item, mode) {
+  return mode === "hiragana" ? item.h : item.k;
+}
+
+function getKanaSpeakText(item, mode) {
+  if (!item) return "";
+  if (mode === "hiragana") return item.speakTextH || item.h || "";
+  return item.speakTextK || item.k || "";
+}
+
+function getKanaByMode(mode) {
+  return KANA_DATA.filter((item) => item && !item.spacer && Boolean(getKanaChar(item, mode)));
+}
+
+function getSelectedKanaItem() {
+  const available = getKanaByMode(state.kanaMode);
+  return (
+    available.find((item) => getKanaKey(item) === state.selectedKanaKey) ||
+    available[0]
+  );
 }
 
 function updateStatsBar() {
@@ -375,62 +346,154 @@ function applyTheme() {
 }
 
 // --- KANA ---
-function renderKanaGrid() {
-  const grid = document.getElementById("kanaGrid");
-  grid.classList.toggle("hide-romaji", state.hideRomaji);
-  grid.innerHTML = "";
+function renderKanaCategories() {
+  const container = document.getElementById("kanaCategories");
+  if (!container) return;
 
-  let validCounter = -1;
-  KANA_DATA.forEach((item) => {
-    if (!item) {
-      const spacer = document.createElement("div");
-      spacer.className = "kana-cell-empty";
-      spacer.setAttribute("aria-hidden", "true");
-      grid.appendChild(spacer);
-      return;
-    }
+  const availableGroups = KANA_GROUPS.filter((group) =>
+    KANA_DATA.some(
+      (item) =>
+        item &&
+        !item.spacer &&
+        item.group === group.id &&
+        Boolean(getKanaChar(item, state.kanaMode))
+    )
+  );
 
-    validCounter += 1;
-    const idx = validCounter;
-    const char = state.kanaMode === "hiragana" ? item.h : item.k;
-    const id = getKanaId(item, state.kanaMode);
+  if (state.kanaGroup !== "all" && !availableGroups.some((g) => g.id === state.kanaGroup)) {
+    state.kanaGroup = "all";
+  }
 
+  const pills = [{ id: "all", label: "Semua Huruf" }, ...availableGroups];
+  container.innerHTML = "";
+  pills.forEach((group) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "kana-cell";
-    if (idx === state.selectedKanaIndex) btn.classList.add("selected");
-    if (state.user && state.mastered.has(id)) btn.classList.add("mastered");
-
-    btn.innerHTML = `
-      <span class="kana-char">${char}</span>
-      <span class="kana-romaji">${item.r}</span>
-    `;
-
+    btn.className = "cat-pill";
+    if (state.kanaGroup === group.id) btn.classList.add("active");
+    btn.textContent = group.label;
     btn.addEventListener("click", () => {
-      state.selectedKanaIndex = idx;
+      state.kanaGroup = group.id;
+      if (group.id !== "all") {
+        const firstInGroup = getKanaByMode(state.kanaMode).find((item) => item.group === group.id);
+        const current = getSelectedKanaItem();
+        if (firstInGroup && current && current.group !== group.id) {
+          state.selectedKanaKey = getKanaKey(firstInGroup);
+        }
+      }
+      renderKanaCategories();
       renderKanaGrid();
       renderKanaDetail();
-      speakJapanese(char);
+    });
+    container.appendChild(btn);
+  });
+}
+
+function renderKanaGrid() {
+  const container = document.getElementById("kanaGrid");
+  container.classList.toggle("hide-romaji", state.hideRomaji);
+  container.innerHTML = "";
+
+  const activeItem = getSelectedKanaItem();
+  const activeKey = activeItem ? getKanaKey(activeItem) : "";
+
+  const groupsToRender = KANA_GROUPS.filter(
+    (g) => state.kanaGroup === "all" || state.kanaGroup === g.id
+  );
+
+  groupsToRender.forEach((group) => {
+    const items = KANA_DATA.filter((item) => {
+      if (!item || item.group !== group.id) return false;
+      if (item.spacer) return true;
+      return Boolean(getKanaChar(item, state.kanaMode));
     });
 
-    grid.appendChild(btn);
+    const realItems = items.filter((item) => !item.spacer);
+    if (realItems.length === 0) return;
+
+    const section = document.createElement("section");
+    section.className = "kana-section";
+
+    const head = document.createElement("div");
+    head.className = "kana-section-head";
+    head.innerHTML = `
+      <h2 class="kana-section-title">${group.title}</h2>
+      <span class="kana-section-count">${realItems.length} huruf</span>
+    `;
+    section.appendChild(head);
+
+    const desc = document.createElement("p");
+    desc.className = "kana-section-desc";
+    desc.textContent = group.desc;
+    section.appendChild(desc);
+
+    const grid = document.createElement("div");
+    grid.className = "kana-grid";
+    if (group.cols === 3) grid.classList.add("kana-grid-3");
+    if (group.cols === 4) grid.classList.add("kana-grid-4");
+
+    items.forEach((item) => {
+      if (item.spacer) {
+        const spacer = document.createElement("div");
+        spacer.className = "kana-cell-empty";
+        spacer.setAttribute("aria-hidden", "true");
+        grid.appendChild(spacer);
+        return;
+      }
+
+      const char = getKanaChar(item, state.kanaMode);
+      const key = getKanaKey(item);
+      const id = getKanaId(item, state.kanaMode);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "kana-cell";
+      if (char.length > 1) btn.classList.add("is-compound");
+      if (key === activeKey) btn.classList.add("selected");
+      if (state.user && state.mastered.has(id)) btn.classList.add("mastered");
+
+      btn.innerHTML = `
+        <span class="kana-char">${char}</span>
+        <span class="kana-romaji">${item.r}</span>
+      `;
+
+      btn.addEventListener("click", () => {
+        state.selectedKanaKey = key;
+        renderKanaGrid();
+        renderKanaDetail();
+        speakJapanese(getKanaSpeakText(item, state.kanaMode));
+      });
+
+      grid.appendChild(btn);
+    });
+
+    section.appendChild(grid);
+    container.appendChild(section);
   });
 }
 
 function renderKanaDetail() {
-  const item = flatKana[state.selectedKanaIndex] || flatKana[0];
+  const item = getSelectedKanaItem();
+  if (!item) return;
+
   const isHiragana = state.kanaMode === "hiragana";
-  const char = isHiragana ? item.h : item.k;
+  const char = getKanaChar(item, state.kanaMode);
   const id = getKanaId(item, state.kanaMode);
   const mastered = state.mastered.has(id);
+  const groupObj = KANA_GROUPS.find((g) => g.id === item.group);
+  const modeLabel = isHiragana ? "Hiragana" : "Katakana";
 
-  document.getElementById("detailType").textContent = isHiragana ? "Hiragana" : "Katakana";
-  document.getElementById("detailChar").textContent = char;
+  document.getElementById("detailType").textContent = groupObj
+    ? `${modeLabel} • ${groupObj.label}`
+    : modeLabel;
+  const charEl = document.getElementById("detailChar");
+  charEl.textContent = char;
+  charEl.classList.toggle("is-compound", char.length > 1);
   document.getElementById("detailRomaji").textContent = item.r;
   document.getElementById("detailTip").textContent = item.tip;
-  document.getElementById("detailMnemonic").textContent = isHiragana ? item.mh : item.mk;
-  document.getElementById("detailExampleWord").textContent = item.ex;
-  document.getElementById("detailExampleMeaning").textContent = item.exId;
+  document.getElementById("detailMnemonic").textContent = isHiragana ? (item.mh || item.tip) : item.mk;
+  document.getElementById("detailExampleWord").textContent = !isHiragana && item.exK ? item.exK : item.ex;
+  document.getElementById("detailExampleMeaning").textContent = !isHiragana && item.exIdK ? item.exIdK : item.exId;
 
   const masterBtn = document.getElementById("detailMasterBtn");
   if (masterBtn) {
@@ -842,12 +905,14 @@ function buildFlashcardDeck(deckName, shuffle = false) {
   let items = [];
 
   if (deckName === "hiragana" || deckName === "katakana") {
-    items = flatKana.map((k) => ({
+    const isHiragana = deckName === "hiragana";
+    items = getKanaByMode(deckName).map((k) => ({
       id: getKanaId(k, deckName),
-      tag: deckName === "hiragana" ? "Hiragana" : "Katakana",
-      front: deckName === "hiragana" ? k.h : k.k,
+      tag: isHiragana ? "Hiragana" : "Katakana",
+      front: getKanaChar(k, deckName),
+      speakText: getKanaSpeakText(k, deckName),
       romaji: k.r,
-      meaning: `Contoh: ${k.ex} — ${k.exId}`,
+      meaning: `Contoh: ${!isHiragana && k.exK ? k.exK : k.ex} — ${!isHiragana && k.exIdK ? k.exIdK : k.exId}`,
       note: k.tip,
     }));
   } else if (deckName === "casual") {
@@ -1020,13 +1085,15 @@ function startQuiz(mode) {
   state.quiz.locked = false;
 
   if (mode === "hiragana" || mode === "katakana") {
-    const pool = shuffleArray(flatKana).slice(0, 10);
+    const source = getKanaByMode(mode).filter((k) => !k.excludeQuiz);
+    const pool = shuffleArray(source).slice(0, 10);
     state.quiz.questions = pool.map((target) => {
-      const distractors = shuffleArray(flatKana.filter((k) => k.r !== target.r)).slice(0, 3);
+      const distractors = shuffleArray(source.filter((k) => k.r !== target.r)).slice(0, 3);
       const options = shuffleArray([target.r, ...distractors.map((d) => d.r)]);
       return {
         promptLabel: `Apa bacaan huruf ${mode === "hiragana" ? "Hiragana" : "Katakana"} ini?`,
-        question: mode === "hiragana" ? target.h : target.k,
+        question: getKanaChar(target, mode),
+        speakText: getKanaSpeakText(target, mode),
         answer: target.r,
         options,
       };
@@ -1270,12 +1337,13 @@ function renderTipsPanel() {
   if (showMnemonics) {
     const mnemGrid = document.getElementById("tipsMnemonicGrid");
     const entries = [];
-    flatKana.forEach((k) => {
-      if (filter === "all" || filter === "hiragana") {
-        entries.push({ type: "Hiragana", ch: k.h, r: k.r, desc: k.mh });
+    KANA_DATA.forEach((k) => {
+      if (!k || k.spacer) return;
+      if ((filter === "all" || filter === "hiragana") && k.h && k.mh) {
+        entries.push({ type: "Hiragana", ch: k.h, speakText: getKanaSpeakText(k, "hiragana"), r: k.r, desc: k.mh });
       }
-      if (filter === "all" || filter === "katakana") {
-        entries.push({ type: "Katakana", ch: k.k, r: k.r, desc: k.mk });
+      if ((filter === "all" || filter === "katakana") && k.k && k.mk) {
+        entries.push({ type: "Katakana", ch: k.k, speakText: getKanaSpeakText(k, "katakana"), r: k.r, desc: k.mk });
       }
     });
 
@@ -1311,7 +1379,7 @@ function renderTipsPanel() {
             <button class="speak-btn" type="button">🔊 Dengarkan</button>
           </div>
         `;
-        card.querySelector(".speak-btn").addEventListener("click", () => speakJapanese(entry.ch));
+        card.querySelector(".speak-btn").addEventListener("click", () => speakJapanese(entry.speakText || entry.ch));
         mnemGrid.appendChild(card);
       });
     }
@@ -1356,6 +1424,7 @@ function initEvents() {
       document.querySelectorAll("[data-kana]").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.kanaMode = btn.dataset.kana;
+      renderKanaCategories();
       renderKanaGrid();
       renderKanaDetail();
     });
@@ -1367,8 +1436,8 @@ function initEvents() {
   });
 
   document.getElementById("detailSpeakBtn").addEventListener("click", () => {
-    const item = flatKana[state.selectedKanaIndex] || flatKana[0];
-    speakJapanese(state.kanaMode === "hiragana" ? item.h : item.k);
+    const item = getSelectedKanaItem();
+    if (item) speakJapanese(getKanaSpeakText(item, state.kanaMode));
   });
 
   document.getElementById("detailMasterBtn").addEventListener("click", () => {
@@ -1376,7 +1445,8 @@ function initEvents() {
       openAuthModal("login");
       return;
     }
-    const item = flatKana[state.selectedKanaIndex] || flatKana[0];
+    const item = getSelectedKanaItem();
+    if (!item) return;
     toggleMastered(getKanaId(item, state.kanaMode));
     renderKanaGrid();
     renderKanaDetail();
@@ -2590,6 +2660,7 @@ async function resetClientAuthState() {
   if (nameInput) nameInput.value = "";
   updateStatsBar();
   renderAuthUI();
+  renderKanaCategories();
   renderKanaGrid();
   renderKanaDetail();
   renderVocabGrid();
@@ -2776,6 +2847,7 @@ async function handleUserSignedIn(user) {
     // Abaikan
   }
   renderAuthUI();
+  renderKanaCategories();
   renderKanaGrid();
   renderKanaDetail();
   renderVocabGrid();
@@ -2901,6 +2973,7 @@ function init() {
   applyTheme();
   updateStatsBar();
   renderAuthUI();
+  renderKanaCategories();
   renderKanaGrid();
   renderKanaDetail();
   renderTipsPanel();

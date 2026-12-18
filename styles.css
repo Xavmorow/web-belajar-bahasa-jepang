@@ -420,10 +420,55 @@ input {
   align-items: start;
 }
 
+.kana-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.kana-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.kana-section-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.kana-section-count {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+}
+
+.kana-section-desc {
+  margin: 0 0 0.75rem;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
 .kana-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.65rem;
+}
+
+.kana-grid.kana-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.kana-grid.kana-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .kana-cell {
@@ -471,6 +516,11 @@ input {
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.2;
+  white-space: nowrap;
+}
+
+.kana-cell.is-compound .kana-char {
+  font-size: 1.48rem;
 }
 
 .kana-romaji {
@@ -533,6 +583,11 @@ input {
   text-align: center;
   line-height: 1.15;
   margin: 0.9rem 0 0.2rem;
+  white-space: nowrap;
+}
+
+.detail-char.is-compound {
+  font-size: 3.6rem;
 }
 
 .detail-romaji {
@@ -2915,6 +2970,14 @@ input {
 
   .kana-char {
     font-size: 1.48rem;
+  }
+
+  .kana-cell.is-compound .kana-char {
+    font-size: 1.22rem;
+  }
+
+  .kana-grid.kana-grid-4 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .fc-meta-bar {
